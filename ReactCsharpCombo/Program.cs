@@ -1,5 +1,20 @@
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddOpenApi("v2", options =>
+{
+    options.AddDocumentTransformer((document, context, cancellationToken) =>
+    {
+        document.Info.Title = "My Greeting API";
+        document.Info.Version = "2.0.0";
+        return Task.CompletedTask;
+    });
+});
+
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
 
 app.MapGet("/greet", (string? name, CancellationToken cancellationToken) =>
 {
