@@ -1,6 +1,8 @@
 ﻿// See https://aka.ms/new-console-template for more information
 
 using System;
+using System.IO.Pipelines;
+using System.Net.NetworkInformation;
 
 class MainApp
 {
@@ -9,6 +11,7 @@ class MainApp
         Console.WriteLine("Welcome. What would you like to do?");
         Console.WriteLine("1. Greet Me");
         Console.WriteLine("2. Add Two Numbers");
+        Console.WriteLine("3. IsPrime");
         string? choice = Console.ReadLine();
 
         if (choice == "1") 
@@ -20,6 +23,11 @@ class MainApp
         {
             int sum = Adder.GetNumbersAndAdd();
             Console.WriteLine($"The sum is: {sum}");
+        }
+        else if (choice == "3")
+        {
+            bool primality = IsPrime.Checker();
+            Console.WriteLine($"The primality is {primality}");
         } 
         else 
         {
@@ -76,5 +84,35 @@ class Greeter
     public static void Greet(string name) 
     {
         Console.WriteLine($"Hello, {name}!");
+    }
+}
+
+class IsPrime
+
+{
+    public static bool Checker()
+    {
+    Console.WriteLine("Enter your number?");
+    string? input = Console.ReadLine();
+    int num = Adder.HandleNullOrInvalidInput(input);
+    bool result = true;
+    if (num < 2){
+        result = false;
+    }
+    else if (num == 2){
+        result = true;        
+    }
+    else if (num % 2 == 0){
+        result = false;
+    }
+    else for (int i = 3; i < Math.Sqrt(num) + 1; i += 2){
+        if (num % i == 0)
+            {
+                result = false;
+                Console.WriteLine($"{i} is a divisor");
+                break;
+            }    
+        }
+    return result;
     }
 }
