@@ -14,6 +14,33 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(
+            Path.Combine(app.Environment.ContentRootPath, "node_modules", "swagger-ui-dist")),
+        RequestPath = "/swagger-ui"
+    });
+
+    app.MapGet("/swagger", () => Results.Content("""
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <link rel="stylesheet" href="/swagger-ui/swagger-ui.css">
+            <meta charset="utf-8">
+        </head>
+        <body>
+            <div id="swagger-ui"></div>
+            <script src="/swagger-ui/swagger-ui-bundle.js"></script>
+            <script>
+                SwaggerUIBundle({
+                    url: "/openapi/v2.json",
+                    dom_id: "#swagger-ui"
+                });
+            </script>
+        </body>
+        </html>
+        """, "text/html")).ExcludeFromDescription();
 }
 
 app.MapGet("/greet", (string? name, CancellationToken cancellationToken) =>
