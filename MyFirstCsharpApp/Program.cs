@@ -12,6 +12,7 @@ class MainApp
         Console.WriteLine("1. Greet Me");
         Console.WriteLine("2. Add Two Numbers");
         Console.WriteLine("3. IsPrime");
+        Console.WriteLine("4. SumOfPrimes");
         string? choice = Console.ReadLine();
 
         if (choice == "1") 
@@ -26,9 +27,20 @@ class MainApp
         }
         else if (choice == "3")
         {
-            bool primality = IsPrime.Checker();
+            Console.WriteLine("Enter your number?");
+            string? input = Console.ReadLine();
+            int num = Adder.HandleNullOrInvalidInput(input);
+            bool primality = IsPrime.Checker(num);
             Console.WriteLine($"The primality is {primality}");
         } 
+        else if (choice == "4")
+        {
+            Console.WriteLine("Enter your number?");
+            string? input = Console.ReadLine();
+            int num = Adder.HandleNullOrInvalidInput(input);
+            long sumPrimes = SumOfPrimes.Summer(num);
+            Console.WriteLine($"The sum of primes is {sumPrimes}");
+        }
         else 
         {
             Console.WriteLine("Invalid choice.");
@@ -90,11 +102,8 @@ class Greeter
 class IsPrime
 
 {
-    public static bool Checker()
+    public static bool Checker(int num)
     {
-    Console.WriteLine("Enter your number?");
-    string? input = Console.ReadLine();
-    int num = Adder.HandleNullOrInvalidInput(input);
     bool result = true;
     if (num < 2){
         result = false;
@@ -109,10 +118,27 @@ class IsPrime
         if (num % i == 0)
             {
                 result = false;
-                Console.WriteLine($"{i} is a divisor");
+                // Console.WriteLine($"{i} is a divisor");
                 break;
             }    
         }
     return result;
     }
+}
+class SumOfPrimes
+{
+    public static long Summer(int num)
+    {
+    long sum = 0;
+    for (int i = 1; i < num; i++)
+        {
+            if (IsPrime.Checker(i))
+            {
+                // Console.WriteLine($"{sum},{i}");
+                sum += i;
+            }
+        }
+    return sum;
+    }
+
 }
