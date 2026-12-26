@@ -1,6 +1,10 @@
+using Microsoft.OpenApi;
+
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi("v2", options =>
 {
+    options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0;
+
     options.AddDocumentTransformer((document, context, cancellationToken) =>
     {
         document.Info.Title = "My Greeting API";
@@ -51,7 +55,7 @@ app.MapGet("/greet", (string? name, CancellationToken cancellationToken) =>
 .WithName("GetGreeting")
 .WithSummary("Creates a greeting.");
 
-app.Run();
+
 
 static string CreateGreeting(string? name)
 {
@@ -62,4 +66,38 @@ static string CreateGreeting(string? name)
 }
 
 /// <summary>A greeting returned by the API.</summary>
+
+app.MapGet("/isprime", (int num, CancellationToken cancellationToken) =>
+{
+    return IsPrime.Checker(num);
+});
+
+app.Run();
+
+class IsPrime
+{
+    public static bool Checker(int num)
+    {
+    bool result = true;
+    if (num < 2){
+        result = false;
+    }
+    else if (num == 2){
+        result = true;        
+    }
+    else if (num % 2 == 0){
+        result = false;
+    }
+    else for (int i = 3; i < Math.Sqrt(num) + 1; i += 2){
+        if (num % i == 0)
+            {
+                result = false;
+                // Console.WriteLine($"{i} is a divisor");
+                break;
+            }    
+        }
+    return result;
+    }
+}
+
 public sealed record GreetingResponse(string Message);
