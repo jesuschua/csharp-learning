@@ -30,7 +30,7 @@ function Greeter() {
                     value={name}
                     onChange={event => setName(event.target.value)}
                 />
-                <button type="submit">Greet me</button>
+                <button type="submit">Submit</button>
             </form>
             <p>{message}</p>
 
