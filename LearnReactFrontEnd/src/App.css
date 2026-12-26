@@ -1,0 +1,30 @@
+main {
+  max-width: 24rem;
+  margin: 4rem auto;
+  padding: 2rem;
+  border: 1px solid #ccc;
+  border-radius: 12px;
+}
+
+input,
+button {
+  padding: 0.75rem;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+button {
+  margin-left: 0.5rem;
+  background: #5b3cc4;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #40269a;
+}
+
+p {
+  margin-top: 1.5rem;
+}

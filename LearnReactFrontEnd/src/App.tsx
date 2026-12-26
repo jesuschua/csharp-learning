@@ -1,0 +1,41 @@
+import { useState } from 'react'
+import './App.css'
+
+function App() {
+  const [name, setName] = useState('')
+  const [message, setMessage] = useState('')
+
+  async function greet() {
+    try {
+      const query = new URLSearchParams({ name })
+      const response = await fetch(`/greet?${query}`)
+
+      if (!response.ok) throw new Error('Request failed')
+
+      const data: { message: string } = await response.json()
+      setMessage(data.message)
+    } catch {
+      setMessage('Could not get a greeting.')
+    }
+  }
+
+return (
+  <main>
+    <h1>Greeter</h1>
+    <form onSubmit={event => {
+      event.preventDefault()
+      greet()
+    }}>
+      <input
+        placeholder="Your name"
+        value={name}
+        onChange={event => setName(event.target.value)}
+      />
+      <button type="submit">Greet me</button>
+    </form>
+    <p>{message}</p>
+  </main>
+)
+}
+
+export default App
