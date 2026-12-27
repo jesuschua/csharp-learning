@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -55,8 +56,6 @@ app.MapGet("/greet", (string? name, CancellationToken cancellationToken) =>
 .WithName("GetGreeting")
 .WithSummary("Creates a greeting.");
 
-
-
 static string CreateGreeting(string? name)
 {
     if (string.IsNullOrWhiteSpace(name))
@@ -64,8 +63,6 @@ static string CreateGreeting(string? name)
 
     return $"Hello, {name}!";
 }
-
-/// <summary>A greeting returned by the API.</summary>
 
 app.MapGet("/isprime", (int num, CancellationToken cancellationToken) =>
 {
@@ -76,28 +73,31 @@ app.Run();
 
 class IsPrime
 {
-    public static bool Checker(int num)
+    public static PrimeResult Checker(int num)
     {
-    bool result = true;
     if (num < 2){
-        result = false;
+        return new PrimeResult(false, null, null);
     }
     else if (num == 2){
-        result = true;        
+        return new PrimeResult(true, null, null);        
     }
-    else if (num % 2 == 0){
-        result = false;
-    }
+    else if (num % 2 == 0)
+        {
+            return new PrimeResult(false, 2, num/2);
+        }
     else for (int i = 3; i < Math.Sqrt(num) + 1; i += 2){
         if (num % i == 0)
             {
-                result = false;
-                // Console.WriteLine($"{i} is a divisor");
-                break;
+                return new PrimeResult(
+                    false,
+                    i,
+                    num / i
+                );
             }    
         }
-    return result;
+    return new PrimeResult(true, null, null);
     }
 }
 
+public sealed record PrimeResult(bool IsPrime, int? FirstFactor, int? SecondFactor);
 public sealed record GreetingResponse(string Message);

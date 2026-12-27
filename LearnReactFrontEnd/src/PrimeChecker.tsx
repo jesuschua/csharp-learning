@@ -15,10 +15,14 @@ function PrimeChecker() {
 
             if (!response.ok) throw new Error('Request failed')
 
-            const isPrime: boolean = await response.json()
-            setMessage(isPrime
-                ? `${number} isprime.`
-                : `${number} is not prime`
+            const result: {
+                isPrime: boolean
+                firstFactor: number | null
+                secondFactor: number | null
+            } = await response.json()
+            setMessage(result.isPrime
+                ? `${number} is prime.`
+                : `${number} is not prime. ${result.firstFactor} and ${result.secondFactor} are factors.`
             )
         } catch {
             setMessage('Could not check the number.')
