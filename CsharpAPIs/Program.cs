@@ -64,7 +64,7 @@ static string CreateGreeting(string? name)
     return $"Hello, {name}!";
 }
 
-app.MapGet("/isprime", (int num, CancellationToken cancellationToken) =>
+app.MapGet("/isprime", (long num, CancellationToken cancellationToken) =>
 {
     return IsPrime.Checker(num);
 });
@@ -73,7 +73,7 @@ app.Run();
 
 class IsPrime
 {
-    public static PrimeResult Checker(int num)
+    public static PrimeResult Checker(long num)
     {
     if (num < 2){
         return new PrimeResult(false, null, null);
@@ -85,7 +85,7 @@ class IsPrime
         {
             return new PrimeResult(false, 2, num/2);
         }
-    else for (int i = 3; i < Math.Sqrt(num) + 1; i += 2){
+    else for (long i = 3; i < Math.Sqrt(num) + 1; i += 2){
         if (num % i == 0)
             {
                 return new PrimeResult(
@@ -99,5 +99,5 @@ class IsPrime
     }
 }
 
-public sealed record PrimeResult(bool IsPrime, int? FirstFactor, int? SecondFactor);
+public sealed record PrimeResult(bool IsPrime, long? FirstFactor, long? SecondFactor);
 public sealed record GreetingResponse(string Message);
