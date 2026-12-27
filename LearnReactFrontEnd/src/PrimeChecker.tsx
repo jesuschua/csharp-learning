@@ -1,20 +1,27 @@
 import { useState } from 'react'
 
 function PrimeChecker() {
-    const [name, setName] = useState('')
+    const [number, setNumber] = useState('')
     const [message, setMessage] = useState('')
 
-    async function greet() {
+    async function checkPrime() {
+        if (number === '') {
+            setMessage('Enter a number first.')
+            return
+        }
         try {
-            const query = new URLSearchParams({ name })
-            const response = await fetch(`/greet?${query}`)
+            const query = new URLSearchParams({ num: number })
+            const response = await fetch(`/isprime?${query}`)
 
             if (!response.ok) throw new Error('Request failed')
 
-            const data: { message: string } = await response.json()
-            setMessage(data.message)
+            const isPrime: boolean = await response.json()
+            setMessage(isPrime
+                ? `${number} isprime.`
+                : `${number} is not prime`
+            )
         } catch {
-            setMessage('Could not get a greeting.')
+            setMessage('Could not check the number.')
         }
     }
 
@@ -23,12 +30,14 @@ function PrimeChecker() {
             <h1>Prime Checker</h1>
             <form onSubmit={event => {
                 event.preventDefault()
-                greet()
+                checkPrime()
             }}>
                 <input
-                    placeholder="Your name"
-                    value={name}
-                    onChange={event => setName(event.target.value)}
+                    type="number"
+                    step="1"
+                    placeholder="Enter a number"
+                    value={number}
+                    onChange={event => setNumber(event.target.value)}
                 />
                 <button type="submit">Submit</button>
             </form>

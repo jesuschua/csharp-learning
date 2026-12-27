@@ -7,6 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/greet': 'http://localhost:5010',
+      '/isprime': 'http://localhost:5010'
     },
   },
 })
