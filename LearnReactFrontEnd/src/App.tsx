@@ -1,12 +1,33 @@
 import './App.css'
+import { useState } from 'react'
 import Greeter from './Greeter'
 import PrimeChecker from './PrimeChecker'
 
+type Tab = 'greeter' | 'prime-checker'
+
 function App() {
+  const [activeTab, setActiveTab] = useState<Tab>('greeter')
+
   return (
-    <main className='tiles'>
-      <Greeter />
-      <PrimeChecker />
+    <main className="tabs-page">
+      <nav className='tabs'>
+        <button
+        className={activeTab === 'greeter' ? 'active' : ''}
+        onClick={() => setActiveTab('greeter')}
+        >
+          Greeter
+        </button>
+        
+        <button
+        className={activeTab === 'prime-checker' ? 'active' : ''}
+        onClick={() => setActiveTab('prime-checker')}
+        >Prime Checker
+        </button>
+      </nav>
+
+      {activeTab === 'greeter' && <Greeter />}
+      {activeTab === 'prime-checker' && <PrimeChecker />}
+
     </main>
   )
 }

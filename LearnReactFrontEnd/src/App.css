@@ -36,3 +36,31 @@ button {
   gap: 1rem;
   align-items: start;
 }
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid GrayText;
+  margin-bottom: 1rem;
+}
+
+.tabs button {
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 0.4rem 0.4rem 0 0;
+  background: transparent;
+  padding: 0.6rem 1rem;
+  color: inherit;
+}
+
+.tabs button:hover {
+  background: ButtonFace;
+}
+
+.tabs button.active {
+  border-color: GrayText;
+  background: Canvas;
+  font-weight: 600;
+  position: relative;
+  bottom: -1px;
+}
