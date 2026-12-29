@@ -21,7 +21,7 @@ function PrimeFactors() {
     }
 
     return (
-        <section className="panel">
+        <section className="inputPanel">
             <h1>Prime Factors</h1>
             <LongNumInputForm
                 number={number}
