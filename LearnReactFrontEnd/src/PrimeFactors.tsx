@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { LongNumInputForm } from './CommonComponents'
 
 function PrimeFactors() {
     const [number, setNumber] = useState('')
@@ -26,19 +27,11 @@ function PrimeFactors() {
     return (
         <section className="panel">
             <h1>Prime Factors</h1>
-            <form onSubmit={event => {
-                event.preventDefault()
-                getPrimeFactors()
-            }}>
-                <input
-                    type="number"
-                    step="1"
-                    placeholder="Enter a number"
-                    value={number}
-                    onChange={event => setNumber(event.target.value)}
-                />
-                <button type="submit">Submit</button>
-            </form>
+            <LongNumInputForm
+                number={number}
+                setNumber={setNumber}
+                onSubmit={getPrimeFactors}
+            />
             <p>{message}</p>
 
         </section>
