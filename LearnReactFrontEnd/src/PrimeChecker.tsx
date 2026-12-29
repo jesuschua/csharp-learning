@@ -6,10 +6,6 @@ function PrimeChecker() {
     const [message, setMessage] = useState('')
 
     async function checkPrime() {
-        if (number === '') {
-            setMessage('Enter a number first.')
-            return
-        }
         try {
             const query = new URLSearchParams({ num: number })
             const response = await fetch(`/isprime?${query}`)

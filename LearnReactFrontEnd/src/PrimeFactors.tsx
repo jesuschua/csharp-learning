@@ -6,10 +6,6 @@ function PrimeFactors() {
     const [message, setMessage] = useState('')
 
     async function getPrimeFactors() {
-        if (number === '') {
-            setMessage('Enter a number first.')
-            return
-        }
         try {
             const query = new URLSearchParams({ num: number })
             const response = await fetch(`/prime-factors?${query}`)
