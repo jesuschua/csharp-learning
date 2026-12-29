@@ -1,8 +1,18 @@
-import { useState } from 'react'
+type GreeterProps = {
+  name: string
+  setName: (name: string) => void
+  message: string
+  setMessage: (message: string) => void
+}
 
-function Greeter() {
-    const [name, setName] = useState('')
-    const [message, setMessage] = useState('')
+function Greeter(
+    {
+        name,
+        setName,
+        message,
+        setMessage,
+    }: GreeterProps
+) {
 
     async function greet() {
         try {

@@ -7,6 +7,8 @@ type Tab = 'greeter' | 'prime-checker'
 
 function App() {
   const [activeTab, setActiveTab] = useState<Tab>('greeter')
+  const [greeterName, setGreeterName] = useState('')
+  const [greeterMessage, setGreeterMessage] = useState('')
 
   return (
     <main className="tabs-page">
@@ -25,7 +27,12 @@ function App() {
         </button>
       </nav>
 
-      {activeTab === 'greeter' && <Greeter />}
+      {activeTab === 'greeter' && <Greeter 
+        name={greeterName}
+        setName={setGreeterName}
+        message={greeterMessage}
+        setMessage={setGreeterMessage}
+        />}
       {activeTab === 'prime-checker' && <PrimeChecker />}
 
     </main>

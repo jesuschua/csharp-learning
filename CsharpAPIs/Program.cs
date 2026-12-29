@@ -27,7 +27,7 @@ if (app.Environment.IsDevelopment())
         RequestPath = "/swagger-ui"
     });
 
-    app.MapGet("/swagger", () => Results.Content("""
+    app.MapGet("", () => Results.Content("""
         <!DOCTYPE html>
         <html>
         <head>
@@ -69,34 +69,74 @@ app.MapGet("/isprime", (long num, CancellationToken cancellationToken) =>
     return IsPrime.Checker(num);
 });
 
+app.MapGet("/prime-factors", (long num, CancellationToken cancellationToken) =>
+{
+    return PrimeFactors.PrimeFactorGetter(num);
+});
+
 app.Run();
 
 class IsPrime
 {
     public static PrimeResult Checker(long num)
     {
-    if (num < 2){
-        return new PrimeResult(false, null, null);
-    }
-    else if (num == 2){
-        return new PrimeResult(true, null, null);        
-    }
-    else if (num % 2 == 0)
+        if (num < 2)
         {
-            return new PrimeResult(false, 2, num/2);
+            return new PrimeResult(false, null, null);
         }
-    else for (long i = 3; i < Math.Sqrt(num) + 1; i += 2){
-        if (num % i == 0)
+        else if (num == 2)
+        {
+            return new PrimeResult(true, null, null);
+        }
+        else if (num % 2 == 0)
+        {
+            return new PrimeResult(false, 2, num / 2);
+        }
+        else for (long i = 3; i < Math.Sqrt(num) + 1; i += 2)
+        {
+            if (num % i == 0)
             {
                 return new PrimeResult(
                     false,
                     i,
                     num / i
                 );
-            }    
+            }
         }
-    return new PrimeResult(true, null, null);
+        return new PrimeResult(true, null, null);
     }
+}
+
+class PrimeFactors
+{
+    public static List<long> PrimeFactorGetter(long num)
+    {
+        List<long> results = [];
+
+        PrimeResult NumPrimeResult = IsPrime.Checker(num);
+        if (NumPrimeResult.IsPrime)
+        {
+            return [num];
+        }
+        else
+            while (num % 2 == 0)
+            {
+                results.Add(2);
+                num = num / 2;
+            }
+        long numDivisor = 3;
+        while (numDivisor <= num)
+        {
+            while (num % numDivisor == 0)
+            {
+                results.Add(numDivisor);
+                num /= numDivisor;
+            }
+            numDivisor += 2;
+        }
+        return results;
+    }
+
 }
 
 public sealed record PrimeResult(bool IsPrime, long? FirstFactor, long? SecondFactor);
