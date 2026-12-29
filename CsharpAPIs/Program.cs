@@ -76,7 +76,7 @@ app.MapGet("/prime-factors", (long num, CancellationToken cancellationToken) =>
 
 app.Run();
 
-class IsPrime
+public class IsPrime
 {
     public static PrimeResult Checker(long num)
     {
