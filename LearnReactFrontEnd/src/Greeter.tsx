@@ -29,7 +29,7 @@ function Greeter(
     }
 
     return (
-        <section className="greeter">
+        <section className="panel">
             <h1>Greeter</h1>
             <form onSubmit={event => {
                 event.preventDefault()

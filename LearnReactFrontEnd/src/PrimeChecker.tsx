@@ -30,7 +30,7 @@ function PrimeChecker() {
     }
 
     return (
-        <section className="greeter">
+        <section className="panel">
             <h1>Prime Checker</h1>
             <form onSubmit={event => {
                 event.preventDefault()

@@ -24,7 +24,7 @@ function PrimeFactors() {
     }
 
     return (
-        <section className="greeter">
+        <section className="panel">
             <h1>Prime Factors</h1>
             <form onSubmit={event => {
                 event.preventDefault()
