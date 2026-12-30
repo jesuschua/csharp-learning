@@ -1,3 +1,5 @@
+import { allocateFood } from './foodAllocation'
+
 type Elements = {
  dish: HTMLCanvasElement;
  state: HTMLElement;
@@ -77,6 +79,7 @@ function compose(){
  }
  view.globalAlpha=1
  for(const q of patches)reflect(q)
+ showFoodBoundaries()
 }
 // A stationary light picks out raised fibers. No clock or pointer input.
 function reflect(q: Patch){
@@ -159,24 +162,30 @@ function touch(q: Patch,col: Colony){
  q.contacts.set(col,(q.contacts.get(col)||0)+1);
  if(q.first===null){q.first=col.s;q.at=gen}
 }
-// Allocate one shared stock in proportion to contact, with diminishing returns.
+const maintenanceCost=(col: Colony)=>3+.005*col.cells.size+.08*col.live;
+// Cover maintenance before allocating the remaining stock for growth.
 function harvest(){
  for(const q of patches){
   if(!q.left)continue;
-  const bids: [Colony, number][]=[];
-  let demand=0;
+  const bids: {col: Colony; growthCapacity: number; maintenanceNeed: number}[]=[];
   for(const [col,area] of q.contacts){
    if(col.dead)continue;
-   const amount=Math.min(34,10*Math.sqrt(area));
-   demand+=amount;bids.push([col,amount])
+   // A fed colony needs one reserve unit after maintenance to avoid starvation.
+   bids.push({
+    col,
+    growthCapacity:Math.min(34,10*Math.sqrt(area)),
+    maintenanceNeed:Math.max(0,maintenanceCost(col)+1-col.reserve)
+   })
   }
-  if(!demand)continue;
-  const take=Math.min(q.left,demand);
-  for(const [col,amount] of bids){
-   const share=amount/demand*take;
+  const shares=allocateFood(q.left,bids);
+  let take=0;
+  for(let i=0;i<bids.length;i++){
+   const col=bids[i].col,share=shares[i];
+   if(!share)continue;
    col.reserve+=share;col.fed+=share;col.meal+=share;col.feeds.push([q,share]);used[col.s]+=share;q.taken[col.s]+=share
+   take+=share
   }
-  q.left-=take
+  q.left=Math.max(0,q.left-take)
  }
 }
 // A separate cue field diffuses through the dish. It has no nutritional value.
@@ -226,6 +235,14 @@ function showFood(){
   view.restore()
  }
  $('remaining').textContent=full?Math.ceil(left/full*100)+'% food':'No food'
+}
+function showFoodBoundaries(){
+ view.save();
+ view.strokeStyle='#ffdf91cc';view.lineWidth=6;
+ for(const q of patches)if(q.left>0){
+  view.beginPath();view.arc(q.x,q.y,radius,0,tau);view.stroke()
+ }
+ view.restore()
 }
 let tips: Tip[],grid: Int8Array,counts: number[],gen: number,playing=false;
 function dot(x: number,y: number,size: number,color: string | CanvasGradient){c.fillStyle=color;c.beginPath();c.arc(x,y,size,0,tau);c.fill()}
@@ -432,14 +449,14 @@ function step(){
  const next=[],mode=$('behaviour').value;
  for(const col of colonies){col.meal=0;col.feeds=[]}
  harvest();diffuse();
+ for(const col of colonies)if(!col.dead){
+  col.strongest=0;
+  col.reserve=Math.max(0,col.reserve-maintenanceCost(col));col.sustained=col.reserve>=1-1e-9&&col.meal>0;col.live=0
+ }
  // Rotate who expands first so the oldest colony has no permanent tie advantage.
  for(let i=0;i<colonies.length;i++){
   const col=colonies[(i+gen)%colonies.length];
   for(const [q,share] of col.feeds)spread(col,q,share,mode)
- }
- for(const col of colonies)if(!col.dead){
-  col.strongest=0;
-  col.reserve=Math.max(0,col.reserve-3-.005*col.cells.size-.08*col.live);col.sustained=col.reserve>=1&&col.meal>0;col.live=0
  }
  for(let i=tips.length-1;i>0;i--){const j=floor(r()*(i+1));[tips[i],tips[j]]=[tips[j],tips[i]]}
  // Compare signals only within a connected colony. Break equal priorities randomly.
