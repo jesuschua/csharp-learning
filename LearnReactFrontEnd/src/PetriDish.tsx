@@ -35,35 +35,6 @@ export default function PetriDish() {
         </div>
         <p className="petri-hint">The food glow fades at the edge of the feeding area.</p>
       </section>
-      <details id="options">
-        <summary>Dish options</summary>
-        <div className="petri-legend" id="legend" />
-        <div className="petri-tools">
-          Place
-          <button id="spores" aria-pressed="true">Spore</button>
-          <button id="feed" aria-pressed="false">Food</button>
-          <button id="save">Save PNG</button>
-        </div>
-        <div className="petri-setup">
-          <label>Strains<input type="number" id="strains" min="2" max="4" defaultValue="4" /></label>
-          <label>Spores<input type="number" id="density" min="4" max="50" defaultValue="10" /></label>
-          <label>Food patches<input type="number" id="patches" min="0" max="12" defaultValue="4" /></label>
-          <label>Food per patch
-            <select id="nutrient" defaultValue="3">
-              <option value="1">500</option><option value="2">1,000</option>
-              <option value="3">1,500</option><option value="4">2,000</option>
-              <option value="5">2,500</option>
-            </select>
-          </label>
-          <label>Interaction
-            <select id="behaviour" defaultValue="territory">
-              <option value="territory">Territorial</option>
-              <option value="inhibit">Inhibition</option>
-              <option value="neutral">Neutral</option>
-            </select>
-          </label>
-        </div>
-      </details>
     </div>
   )
 }

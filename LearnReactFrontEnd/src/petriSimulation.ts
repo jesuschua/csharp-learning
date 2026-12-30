@@ -5,19 +5,25 @@ type Elements = {
  state: HTMLElement;
  clock: HTMLElement;
  remaining: HTMLElement;
- legend: HTMLElement;
  toggle: HTMLButtonElement;
  reset: HTMLButtonElement;
  pace: HTMLSelectElement;
- options: HTMLDetailsElement;
- spores: HTMLButtonElement;
- feed: HTMLButtonElement;
- save: HTMLButtonElement;
- strains: HTMLInputElement;
- density: HTMLInputElement;
- patches: HTMLInputElement;
- nutrient: HTMLSelectElement;
- behaviour: HTMLSelectElement;
+};
+
+// Fixed values for a new dish. Change them here to experiment.
+type Settings = {
+ strains: number; // 2 to 4
+ spores: number; // total, shared between the strains
+ foodPatches: number;
+ foodPerPatch: number;
+ interaction: 'territory' | 'inhibit' | 'neutral';
+};
+const settings: Settings = {
+ strains: 4,
+ spores: 10,
+ foodPatches: 4,
+ foodPerPatch: 1500,
+ interaction: 'territory'
 };
 
 type Colony = {
@@ -142,12 +148,11 @@ function pigment(col: Colony,x: number,y: number){
  return m<-.52?[p[0],p[1],p[1],p[2],p[2],p[3]]:
         m>.56?[p[0],p[2],p[3],p[4],p[5],p[5]]:p
 }
-let patches: Patch[],colonies: Colony[],used: number[],roots: Int32Array,zone: Int32Array,placingFood=false;
-const capacity=()=>500*Number($('nutrient').value);
+let patches: Patch[],colonies: Colony[],used: number[],roots: Int32Array,zone: Int32Array;
 const radius=74;
 function addPatch(x: number,y: number){
  if(Math.hypot(x-900,y-900)>842-radius||patches.some(q=>Math.hypot(q.x-x,q.y-y)<radius*2+10))return false;
- const q: Patch={x,y,full:capacity(),left:capacity(),taken:[0,0,0,0],contacts:new Map(),first:null,at:null};
+ const q: Patch={x,y,full:settings.foodPerPatch,left:settings.foodPerPatch,taken:[0,0,0,0],contacts:new Map(),first:null,at:null};
  const id=patches.push(q)-1;
  for(let a=floor((x-radius)/5);a<=(x+radius)/5;a++)for(let b=floor((y-radius)/5);b<=(y+radius)/5;b++){
   if(Math.hypot(a*5+2.5-x,b*5+2.5-y)>radius)continue;
@@ -438,7 +443,7 @@ function spread(col: Colony,q: Patch,share: number,mode: string){
 }
 function step(){
  if(!alive())return;
- const next=[],mode=$('behaviour').value;
+ const next=[],mode=settings.interaction;
  for(const col of colonies){col.meal=0;col.feeds=[]}
  harvest();diffuse();
  for(const col of colonies)if(!col.dead){
@@ -508,20 +513,13 @@ function stats(){
  compose();
  const n=alive();
  $('clock').textContent='Generation '+gen;
- $('legend').innerHTML=strains.map(([name,,,hex],s)=>{
-  const all=colonies.filter(o=>o.s===s),living=all.filter(o=>!o.dead);
-  if(!all.length&&s>=+$('strains').value)return '';
-  const hungry=living.filter(o=>o.hunger).length;
-  const status=!all.length?'—':!living.length?'Extinct':living.length+' alive'+(hungry?' · '+hungry+' starving':'');
-  return '<div class="strain"><i class="swatch" style="color:#'+hex+';background:currentColor"></i>'+name+'<small class="'+(!living.length?'lost':hungry?'warn':'')+'">'+status+'</small></div>'
- }).join('');
  if(!n)playing=false;
  $('toggle').textContent=playing?'Ⅱ Pause':'▶ Start';
  $('state').textContent=!n?'Extinct':playing?(tips.length?'Running':'Resting'):'Paused'
 }
 function scatter(){
- for(let n=0;n<+$('density').value;n++){
-  for(let tries=0;tries<100;tries++)if(plant(900+jitter(1660),900+jitter(1660),n%+$('strains').value))break
+ for(let n=0;n<settings.spores;n++){
+  for(let tries=0;tries<100;tries++)if(plant(900+jitter(1660),900+jitter(1660),n%settings.strains))break
  }
  stats()
 }
@@ -529,7 +527,7 @@ function reset(demo=false){
  clearTimeout(timer);playing=false;grid=new Int8Array(360*360).fill(-1);tips=[];gen=0;counts=[0,0,0,0];c=base;glass();
  field.fill(0);buffer.fill(0);patches=[];colonies=[];used=[0,0,0,0];roots=new Int32Array(grid.length).fill(-1);zone=new Int32Array(grid.length).fill(-1);
  if(!demo){
-  for(let i=0;i<1000&&patches.length<+$('patches').value;i++)addPatch(900+jitter(1540),900+jitter(1540));
+  for(let i=0;i<1000&&patches.length<settings.foodPatches;i++)addPatch(900+jitter(1540),900+jitter(1540));
   return scatter()
  }
  for(const [x,y] of [[900,790],[540,555],[1080,1210],[1430,899]])addPatch(x,y);
@@ -558,24 +556,7 @@ const updatePace=()=>{
 };
 $('pace').oninput=updatePace;
 updatePace();
-const limits=['strains','density','patches'] as const;
-const clampInput=(el: HTMLInputElement)=>{el.value=String(Math.min(+el.max,Math.max(+el.min,Math.round(+el.value))))};
-$('reset').onclick=()=>{for(const id of limits)clampInput($(id));reset()};
-for(const id of limits){
- const el=$(id);
- el.onchange=()=>clampInput(el)
-}
-for(const id of ['spores','feed'] as const)$(id).onclick=()=>{
- placingFood=id==='feed';
- $('spores').setAttribute('aria-pressed',String(!placingFood));$('feed').setAttribute('aria-pressed',String(placingFood))
-};
-dish.onclick=e=>{
- if(!$('options').open)return;
- const b=dish.getBoundingClientRect(),x=(e.clientX-b.left)*1800/b.width,y=(e.clientY-b.top)*1800/b.height;
- if(placingFood){if(addPatch(x,y))stats();else $('state').textContent='Leave room around the patch';return}
- if(plant(x,y,floor(r()*Number($('strains').value))))stats();else $('state').textContent='Choose open space'
-};
-$('save').onclick=()=>{const a=document.createElement('a');a.download='petri-'+gen+'.png';a.href=dish.toDataURL();a.click()};
+$('reset').onclick=()=>reset();
 c.lineCap='round';reset(true);
 return () => {
  playing=false;
