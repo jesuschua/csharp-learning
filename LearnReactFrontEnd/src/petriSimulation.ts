@@ -523,20 +523,11 @@ function scatter(){
  }
  stats()
 }
-function reset(demo=false){
+function reset(){
  clearTimeout(timer);playing=false;grid=new Int8Array(360*360).fill(-1);tips=[];gen=0;counts=[0,0,0,0];c=base;glass();
  field.fill(0);buffer.fill(0);patches=[];colonies=[];used=[0,0,0,0];roots=new Int32Array(grid.length).fill(-1);zone=new Int32Array(grid.length).fill(-1);
- if(!demo){
-  for(let i=0;i<1000&&patches.length<settings.foodPatches;i++)addPatch(900+jitter(1540),900+jitter(1540));
-  return scatter()
- }
- for(const [x,y] of [[900,790],[540,555],[1080,1210],[1430,899]])addPatch(x,y);
- const points=[[755,810,1],[1040,747,0],[1040,1290,2],[450,1170,0],[515,419,2],[1420,1030,3],[897,261,3],[260,780,3],[660,1510,1],[1490,720,1]];
- for(let i=0;i<50;i++){
-  points.forEach(([x,y,s],j)=>{if(i===[0,2,5,15,9,7,23,25,29,18][j])plant(x,y,s)});
-  step()
- }
- stats()
+ for(let i=0;i<1000&&patches.length<settings.foodPatches;i++)addPatch(900+jitter(1540),900+jitter(1540));
+ scatter()
 }
 // Fixed milliseconds per generation, independent of the dish.
 const speeds=[180000,10000,3000,1500,1000];
@@ -557,7 +548,7 @@ const updatePace=()=>{
 $('pace').oninput=updatePace;
 updatePace();
 $('reset').onclick=()=>reset();
-c.lineCap='round';reset(true);
+c.lineCap='round';reset();
 return () => {
  playing=false;
  clearTimeout(timer);

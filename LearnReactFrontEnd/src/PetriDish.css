@@ -1,29 +1,26 @@
-.petri-dish {
-  --petri-line: #293537;
-  --petri-muted: GrayText;
-  box-sizing: border-box;
-  font: 14px/1.45 system-ui, sans-serif;
-  padding: 16px;
+/* Fonts, buttons and the panel border come from App.css, like the other tabs. */
+.petri-playback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
-.petri-dish *, .petri-dish *::before, .petri-dish *::after { box-sizing: border-box; }
-.petri-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
-.petri-head h1 { font: normal 32px Georgia, serif; letter-spacing: -.04em; margin: 0; }
-.petri-playback { display: flex; gap: 6px; align-items: center; }
-.petri-playback button { min-width: 85px; }
-.petri-dish button { border: 1px solid #3a5557; background: #1a3031; color: #eaf7f2; border-radius: 9px; padding: 10px 12px; font-weight: 650; cursor: pointer; }
-.petri-dish button:hover { background: #244241; }
-.petri-dish button.petri-primary { background: #b4e5d3; color: #10201d; border-color: #b4e5d3; }
-.petri-dish button.petri-primary:hover { background: #d0f2e5; }
-.petri-dish select { background: #0d171a; color: #eaf7f2; border: 1px solid #33464b; border-radius: 8px; padding: 9px; }
-.petri-canvas-wrap { aspect-ratio: 1; }
-.petri-canvas-wrap canvas { display: block; border-radius: 50%; width: 100%; height: 100%; }
-.petri-status { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; border-top: 1px solid var(--petri-line); padding: 12px 16px; color: var(--petri-muted); font-size: 12px; }
-.petri-hint { margin: 0; padding: 0 16px 12px; color: var(--petri-muted); font-size: 12px; }
+.petri-playback select {
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+}
 
-@media (max-width: 500px) {
-  .petri-playback { width: 100%; }
-  .petri-playback > * { flex: 1; }
-  .petri-playback button { min-width: 0; padding: 10px 6px; }
-  .petri-playback select { min-width: 90px; }
+.petri-dish canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-top: 1rem;
+  border-radius: 50%;
+}
+
+.petri-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
