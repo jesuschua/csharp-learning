@@ -13,7 +13,7 @@ function App() {
   const [greeterMessage, setGreeterMessage] = useState('')
 
   return (
-    <main className={activeTab === 'petri-dish' ? 'tabs-page tabs-page--wide' : 'tabs-page'}>
+    <main className='tabs-page'>
       <nav className='tabs'>
         <button
         className={activeTab === 'greeter' ? 'active' : ''}
