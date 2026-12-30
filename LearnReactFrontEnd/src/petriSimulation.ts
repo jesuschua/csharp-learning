@@ -79,7 +79,6 @@ function compose(){
  }
  view.globalAlpha=1
  for(const q of patches)reflect(q)
- showFoodBoundaries()
 }
 // A stationary light picks out raised fibers. No clock or pointer input.
 function reflect(q: Patch){
@@ -227,22 +226,15 @@ function showFood(){
  for(const q of patches){
   left+=q.left;full+=q.full;
   if(!q.left)continue;
-  const reach=radius*1.65;
+  const reach=radius;
   view.save();view.globalAlpha=Math.sqrt(q.left/q.full);
   const g=view.createRadialGradient(q.x,q.y,0,q.x,q.y,reach);
-  g.addColorStop(0,'#e5bf8566');g.addColorStop(.42,'#d7ad743a');g.addColorStop(1,'#c89c5000');
+  g.addColorStop(0,'#e5bf8538');g.addColorStop(.45,'#d7ad7420');
+  g.addColorStop(.82,'#c89c500b');g.addColorStop(1,'#c89c5000');
   view.fillStyle=g;view.fillRect(q.x-reach,q.y-reach,2*reach,2*reach);
   view.restore()
  }
  $('remaining').textContent=full?Math.ceil(left/full*100)+'% food':'No food'
-}
-function showFoodBoundaries(){
- view.save();
- view.strokeStyle='#ffdf91cc';view.lineWidth=6;
- for(const q of patches)if(q.left>0){
-  view.beginPath();view.arc(q.x,q.y,radius,0,tau);view.stroke()
- }
- view.restore()
 }
 let tips: Tip[],grid: Int8Array,counts: number[],gen: number,playing=false;
 function dot(x: number,y: number,size: number,color: string | CanvasGradient){c.fillStyle=color;c.beginPath();c.arc(x,y,size,0,tau);c.fill()}

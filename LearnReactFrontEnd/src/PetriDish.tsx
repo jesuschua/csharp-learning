@@ -33,7 +33,7 @@ export default function PetriDish() {
         <div className="petri-status">
           <span id="state" /><span id="clock" /><span id="remaining" />
         </div>
-        <p className="petri-hint">The ring marks the feeding area; the glow extends beyond it.</p>
+        <p className="petri-hint">The food glow fades at the edge of the feeding area.</p>
       </section>
       <details id="options">
         <summary>Dish options</summary>
