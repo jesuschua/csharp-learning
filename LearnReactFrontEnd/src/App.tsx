@@ -3,8 +3,9 @@ import { useState } from 'react'
 import Greeter from './Greeter'
 import PrimeChecker from './PrimeChecker'
 import PrimeFactors from './PrimeFactors'
+import PetriDish from './PetriDish'
 
-type Tab = 'greeter' | 'prime-checker' | 'prime-factors'
+type Tab = 'greeter' | 'prime-checker' | 'prime-factors' | 'petri-dish'
 
 function App() {
   const [activeTab, setActiveTab] = useState<Tab>('greeter')
@@ -12,7 +13,7 @@ function App() {
   const [greeterMessage, setGreeterMessage] = useState('')
 
   return (
-    <main className="tabs-page">
+    <main className={activeTab === 'petri-dish' ? 'tabs-page tabs-page--wide' : 'tabs-page'}>
       <nav className='tabs'>
         <button
         className={activeTab === 'greeter' ? 'active' : ''}
@@ -32,6 +33,12 @@ function App() {
         onClick={() => setActiveTab('prime-factors')}
         >Prime Factors
         </button>
+
+        <button
+        className={activeTab === 'petri-dish' ? 'active' : ''}
+        onClick={() => setActiveTab('petri-dish')}
+        >Petri Dish
+        </button>
       </nav>
 
       {activeTab === 'greeter' && <Greeter 
@@ -42,6 +49,7 @@ function App() {
         />}
       {activeTab === 'prime-checker' && <PrimeChecker />}
       {activeTab === 'prime-factors' && <PrimeFactors />}
+      {activeTab === 'petri-dish' && <PetriDish />}
 
     </main>
   )
