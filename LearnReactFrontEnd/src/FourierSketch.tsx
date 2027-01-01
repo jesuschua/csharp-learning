@@ -101,7 +101,8 @@ export default function FourierSketch() {
   const approximationAnimationRef = useRef<number | null>(null)
   const phaseRef = useRef(0)
 
-  const [coefficientCount, setCoefficientCount] = useState(24)
+  const [coefficientCount, setCoefficientCount] = useState(1)
+  const [isDetailSequencePlaying, setIsDetailSequencePlaying] = useState(false)
   const [coefficients, setCoefficients] = useState<Complex[]>([])
   const [drawingStarted, setDrawingStarted] = useState(false)
   const [hasDrawing, setHasDrawing] = useState(false)
@@ -234,8 +235,13 @@ export default function FourierSketch() {
         context.fill()
       }
 
-      phaseRef.current += 1 / 240
-      if (phaseRef.current >= 1) phaseRef.current = 0
+      phaseRef.current += isDetailSequencePlaying ? 1 / 180 : 1 / 240
+      if (phaseRef.current >= 1) {
+        phaseRef.current = 0
+        if (isDetailSequencePlaying) {
+          setCoefficientCount(current => current >= 30 ? 1 : current + 1)
+        }
+      }
       approximationAnimationRef.current = requestAnimationFrame(draw)
     }
 
@@ -245,7 +251,7 @@ export default function FourierSketch() {
         cancelAnimationFrame(approximationAnimationRef.current)
       }
     }
-  }, [coefficients, coefficientCount])
+  }, [coefficients, coefficientCount, isDetailSequencePlaying])
 
   function canvasPoint(event: React.PointerEvent<HTMLCanvasElement>): Point {
     const canvas = canvasRef.current!
@@ -297,6 +303,8 @@ export default function FourierSketch() {
     const resampled = resampleByLength(originalDrawingRef.current, SAMPLE_COUNT)
     drawingRef.current = resampled
     setCoefficients(calculateFourier(createOpenStrokeExtension(resampled)))
+    setCoefficientCount(1)
+    setIsDetailSequencePlaying(true)
     setDrawingStarted(false)
     setHasDrawing(true)
   }
@@ -309,6 +317,13 @@ export default function FourierSketch() {
     setHasDrawing(false)
   }
 
+  function playDetailSequence() {
+    if (coefficients.length === 0) return
+    phaseRef.current = 0
+    setCoefficientCount(1)
+    setIsDetailSequencePlaying(true)
+  }
+
   return (
     <section className="fourier-page">
       <div className="fourier-heading">
@@ -316,9 +331,18 @@ export default function FourierSketch() {
           <p className="eyebrow">Interactive experiment</p>
           <h1>Fourier sketch</h1>
         </div>
-        <button type="button" onClick={clearDrawing} disabled={!hasDrawing && !drawingStarted}>
-          Clear
-        </button>
+        <div className="fourier-heading-actions">
+          <button
+            type="button"
+            onClick={playDetailSequence}
+            disabled={coefficients.length === 0 || isDetailSequencePlaying}
+          >
+            {isDetailSequencePlaying ? `Building ${coefficientCount} terms` : 'Play detail sequence'}
+          </button>
+          <button type="button" onClick={clearDrawing} disabled={!hasDrawing && !drawingStarted}>
+            Clear
+          </button>
+        </div>
       </div>
 
       <div className="fourier-layout">
@@ -351,7 +375,7 @@ export default function FourierSketch() {
             {drawingStarted
               ? 'Release to analyse the stroke.'
               : hasDrawing
-                ? 'Move the slider to simplify or add detail.'
+                ? 'Each detail level completes the stroke before advancing.'
                 : 'Draw an open stroke in the box.'}
           </p>
 
@@ -359,21 +383,10 @@ export default function FourierSketch() {
             <section className="series-builder" aria-label="Progressive Fourier series">
               <h2>Fourier series</h2>
               <div className="series-detail">
-                <label htmlFor="coefficient-count">
-                  Terms included
-                  <strong>{coefficientCount} / 64</strong>
-                </label>
-                <input
-                  id="coefficient-count"
-                  type="range"
-                  min="1"
-                  max="64"
-                  value={coefficientCount}
-                  onChange={event => setCoefficientCount(Number(event.target.value))}
-                />
-                <div className="coefficient-scale" aria-hidden="true">
-                  <span>Minimal</span>
-                  <span>Detailed</span>
+                <span>Terms included</span>
+                <strong>{coefficientCount} / 30</strong>
+                <div className="sequence-progress" aria-label={`Step ${coefficientCount} of 30`}>
+                  <span style={{ width: `${(coefficientCount / 30) * 100}%` }} />
                 </div>
               </div>
               <div className="series-equation">
