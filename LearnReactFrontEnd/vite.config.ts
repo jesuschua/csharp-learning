@@ -8,6 +8,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/greet': 'http://localhost:5010',
+      '/text-art': 'http://localhost:5010',
       '/isprime': 'http://localhost:5010',
       '/prime-factors': 'http://localhost:5010'
     },

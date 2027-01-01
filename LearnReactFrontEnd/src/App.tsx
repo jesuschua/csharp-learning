@@ -1,26 +1,24 @@
 import './App.css'
 import { useState } from 'react'
-import Greeter from './Greeter'
+import TextArt from './TextArt'
 import PrimeChecker from './PrimeChecker'
 import PrimeFactors from './PrimeFactors'
 import PetriDish from './PetriDish'
 import FourierSketch from './FourierSketch'
 
-type Tab = 'greeter' | 'prime-checker' | 'prime-factors' | 'petri-dish' | 'fourier-sketch'
+type Tab = 'text-art' | 'prime-checker' | 'prime-factors' | 'petri-dish' | 'fourier-sketch'
 
 function App() {
-  const [activeTab, setActiveTab] = useState<Tab>('greeter')
-  const [greeterName, setGreeterName] = useState('')
-  const [greeterMessage, setGreeterMessage] = useState('')
+  const [activeTab, setActiveTab] = useState<Tab>('text-art')
 
   return (
     <main className='tabs-page'>
       <nav className='tabs'>
         <button
-        className={activeTab === 'greeter' ? 'active' : ''}
-        onClick={() => setActiveTab('greeter')}
+        className={activeTab === 'text-art' ? 'active' : ''}
+        onClick={() => setActiveTab('text-art')}
         >
-          Greeter
+          Text to Art
         </button>
         
         <button
@@ -48,12 +46,7 @@ function App() {
         </button>
       </nav>
 
-      {activeTab === 'greeter' && <Greeter 
-        name={greeterName}
-        setName={setGreeterName}
-        message={greeterMessage}
-        setMessage={setGreeterMessage}
-        />}
+      {activeTab === 'text-art' && <TextArt />}
       {activeTab === 'prime-checker' && <PrimeChecker />}
       {activeTab === 'prime-factors' && <PrimeFactors />}
       {activeTab === 'petri-dish' && <PetriDish />}

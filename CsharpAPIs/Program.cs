@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity.Data;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -85,6 +86,24 @@ app.MapGet("/prime-factors", (long num, CancellationToken cancellationToken) =>
     return PrimeFactors.PrimeFactorGetter(num);
 });
 
+app.MapGet("/text-art",
+    Results<Ok<TextArtResponse>, BadRequest<TextArtError>> (
+        string? text,
+        CancellationToken cancellationToken) =>
+{
+    if (string.IsNullOrWhiteSpace(text))
+    {
+        return TypedResults.BadRequest(new TextArtError("Enter text to generate artwork."));
+    }
+
+    return TypedResults.Ok(TextArtGenerator.Generate(text));
+})
+.WithName("GetTextArt")
+.WithSummary("Generates four deterministic text-art patterns.")
+.WithDescription("Uses SHA-256 and fixed rendering rules to turn text into flow, Voronoi, branching, and Hilbert SVG geometry.")
+.Produces<TextArtResponse>(StatusCodes.Status200OK)
+.Produces<TextArtError>(StatusCodes.Status400BadRequest);
+
 app.Run();
 
 public class IsPrime
@@ -152,3 +171,342 @@ class PrimeFactors
 
 public sealed record PrimeResult(bool IsPrime, long? FirstFactor, long? SecondFactor);
 public sealed record GreetingResponse(string Message);
+
+/// <summary>Describes an invalid text-art request.</summary>
+public sealed record TextArtError(string Message);
+
+/// <summary>Describes a complete deterministic text-art scene.</summary>
+public sealed record TextArtResponse(
+    string NormalizedText,
+    string Seed,
+    IReadOnlyList<string> Palette,
+    FlowPatternResponse Flow,
+    VoronoiPatternResponse Voronoi,
+    BranchPatternResponse Branching,
+    HilbertPatternResponse Hilbert);
+
+/// <summary>Contains deterministic seeded flow lines.</summary>
+public sealed record FlowPatternResponse(IReadOnlyList<ArtPathResponse> Paths);
+
+/// <summary>Contains deterministic Voronoi-style circles.</summary>
+public sealed record VoronoiPatternResponse(IReadOnlyList<ArtCircleResponse> Circles);
+
+/// <summary>Contains deterministic recursive branch lines.</summary>
+public sealed record BranchPatternResponse(IReadOnlyList<ArtLineResponse> Lines);
+
+/// <summary>Contains a deterministic Hilbert curve traversal.</summary>
+public sealed record HilbertPatternResponse(IReadOnlyList<ArtPointResponse> Points);
+
+/// <summary>Represents an SVG path.</summary>
+public sealed record ArtPathResponse(
+    IReadOnlyList<ArtPointResponse> Points,
+    string Color,
+    double Width,
+    double Opacity);
+
+/// <summary>Represents an SVG circle.</summary>
+public sealed record ArtCircleResponse(
+    double X,
+    double Y,
+    double Radius,
+    string Color,
+    double Opacity);
+
+/// <summary>Represents an SVG line.</summary>
+public sealed record ArtLineResponse(
+    double X1,
+    double Y1,
+    double X2,
+    double Y2,
+    string Color,
+    double Width);
+
+/// <summary>Represents a two-dimensional artwork point.</summary>
+public sealed record ArtPointResponse(double X, double Y);
+
+/// <summary>Generates repeatable geometric artwork scenes from text.</summary>
+public static class TextArtGenerator
+{
+    private const double Width = 500;
+    private const double Height = 500;
+
+    public static TextArtResponse Generate(string text)
+    {
+        var normalized = Normalize(text);
+        var digest = System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(normalized));
+        var seed = Convert.ToHexString(digest).ToLowerInvariant();
+        var palette = CreatePalette(digest);
+        var flowRandom = new DeterministicRandom(BitConverter.ToUInt32(digest, 0));
+        var voronoiRandom = new DeterministicRandom(BitConverter.ToUInt32(digest, 4));
+        var branchRandom = new DeterministicRandom(BitConverter.ToUInt32(digest, 8));
+
+        return new TextArtResponse(
+            normalized,
+            seed,
+            palette,
+            CreateFlow(digest, palette, flowRandom),
+            CreateVoronoi(digest, palette, voronoiRandom),
+            CreateBranches(digest, palette, branchRandom),
+            CreateHilbert(digest));
+    }
+
+    private static string Normalize(string text) =>
+        string.Join(' ', text.Normalize(System.Text.NormalizationForm.FormC)
+            .Trim()
+            .ToLowerInvariant()
+            .Split((char[])null!, StringSplitOptions.RemoveEmptyEntries));
+
+    private static string[] CreatePalette(byte[] digest)
+    {
+        var baseHue = digest[0] * 360d / 256d;
+        var accentHue = (baseHue + 28 + digest[1] * 0.35d) % 360d;
+        var coolHue = (baseHue + 150 + digest[2] * 0.30d) % 360d;
+        var warmHue = (baseHue + 325 + digest[3] * 0.20d) % 360d;
+        var neutralHue = (baseHue + 205 + digest[4] * 0.18d) % 360d;
+
+        return
+        [
+            HslToHex(baseHue, 54 + digest[5] % 22, 28 + digest[6] % 12),
+            HslToHex(accentHue, 58 + digest[7] % 20, 48 + digest[8] % 16),
+            HslToHex(coolHue, 42 + digest[9] % 24, 62 + digest[10] % 14),
+            HslToHex(warmHue, 64 + digest[11] % 18, 58 + digest[12] % 15),
+            HslToHex(neutralHue, 26 + digest[13] % 28, 72 + digest[14] % 12)
+        ];
+    }
+
+    private static string HslToHex(double hue, double saturation, double lightness)
+    {
+        var s = saturation / 100d;
+        var l = lightness / 100d;
+        var chroma = (1d - Math.Abs(2d * l - 1d)) * s;
+        var section = ((hue % 360d) + 360d) % 360d / 60d;
+        var x = chroma * (1d - Math.Abs(section % 2d - 1d));
+        var (r1, g1, b1) = section switch
+        {
+            < 1 => (chroma, x, 0d),
+            < 2 => (x, chroma, 0d),
+            < 3 => (0d, chroma, x),
+            < 4 => (0d, x, chroma),
+            < 5 => (x, 0d, chroma),
+            _ => (chroma, 0d, x)
+        };
+        var offset = l - chroma / 2d;
+        return $"#{(byte)Math.Round((r1 + offset) * 255):X2}{(byte)Math.Round((g1 + offset) * 255):X2}{(byte)Math.Round((b1 + offset) * 255):X2}";
+    }
+
+    private static FlowPatternResponse CreateFlow(
+        byte[] digest,
+        IReadOnlyList<string> palette,
+        DeterministicRandom random)
+    {
+        var paths = new List<ArtPathResponse>();
+        var mode = digest[3] % 3;
+        var pathCount = 180 + digest[4] % 281;
+        var stepCount = 14 + digest[5] % 29;
+        var scale = 55 + digest[6] % 58;
+        var baseAngle = digest[7] / 256d * Math.PI * 2d;
+
+        for (var i = 0; i < pathCount; i++)
+        {
+            var x = mode == 1
+                ? random.NextDouble() * Width
+                : (random.NextDouble() * 1.25 - 0.125) * Width;
+            var y = mode == 2
+                ? random.NextDouble() * Height
+                : (random.NextDouble() * 1.25 - 0.125) * Height;
+            var points = new List<ArtPointResponse> { new(x, y) };
+
+            for (var step = 0; step < stepCount; step++)
+            {
+                var noise = Noise(x / scale, y / scale, digest[2]);
+                var angle = mode switch
+                {
+                    0 => noise * Math.PI * 1.8 + baseAngle,
+                    1 => baseAngle + noise * 0.9 + Math.Sin(y / 58d) * 0.65,
+                    _ => baseAngle + Math.Atan2(y - Height / 2d, x - Width / 2d) * 0.72 + noise * 0.65
+                };
+                var stepSize = 3.5 + random.NextDouble() * (4.5 + digest[8] % 9);
+                x += Math.Cos(angle) * stepSize;
+                y += Math.Sin(angle) * stepSize;
+                points.Add(new ArtPointResponse(x, y));
+            }
+
+            paths.Add(new ArtPathResponse(
+                points,
+                palette[i % palette.Count],
+                0.45 + random.NextDouble() * (1.8 + digest[9] % 5),
+                0.12 + random.NextDouble() * 0.58));
+        }
+
+        return new FlowPatternResponse(paths);
+    }
+
+    private static VoronoiPatternResponse CreateVoronoi(
+        byte[] digest,
+        IReadOnlyList<string> palette,
+        DeterministicRandom random)
+    {
+        var pointCount = 24 + digest[10] % 55;
+        var points = Enumerable.Range(0, pointCount)
+            .Select(_ => new ArtPointResponse(random.NextDouble() * Width, random.NextDouble() * Height))
+            .ToArray();
+        var circles = new List<ArtCircleResponse>();
+        var spacing = 16 + digest[11] % 13;
+        var radiusBase = 7 + digest[12] % 16;
+        var radiusRange = 20 + digest[13] % 36;
+
+        for (var y = -spacing; y < Height + spacing; y += spacing)
+        {
+            for (var x = -spacing; x < Width + spacing; x += spacing)
+            {
+                var nearest = 0;
+                var distance = double.PositiveInfinity;
+                for (var i = 0; i < points.Length; i++)
+                {
+                    var candidate = Math.Pow(points[i].X - x, 2) + Math.Pow(points[i].Y - y, 2);
+                    if (candidate < distance)
+                    {
+                        distance = candidate;
+                        nearest = i;
+                    }
+                }
+
+                circles.Add(new ArtCircleResponse(
+                    x + (random.NextDouble() - 0.5) * spacing,
+                    y + (random.NextDouble() - 0.5) * spacing,
+                    radiusBase + random.NextDouble() * radiusRange,
+                    palette[nearest % palette.Count],
+                    0.28 + random.NextDouble() * 0.42));
+            }
+        }
+
+        return new VoronoiPatternResponse(circles);
+    }
+
+    private static BranchPatternResponse CreateBranches(
+        byte[] digest,
+        IReadOnlyList<string> palette,
+        DeterministicRandom random)
+    {
+        var lines = new List<ArtLineResponse>();
+        var trunkCount = 3 + digest[14] % 7;
+        var depth = 6 + digest[15] % 5;
+        var baseLength = 48 + digest[16] % 38;
+        var baseAngle = -Math.PI / 2 + (digest[17] - 128) / 256d * 0.9;
+
+        for (var i = 0; i < trunkCount; i++)
+        {
+            var x = 35 + (i + random.NextDouble()) * (430d / Math.Max(1, trunkCount - 1));
+            AddBranch(
+                lines,
+                x,
+                500,
+                baseAngle + (random.NextDouble() - 0.5) * 0.65,
+                baseLength + random.NextDouble() * 30,
+                depth,
+                palette[i % palette.Count],
+                random);
+        }
+        return new BranchPatternResponse(lines);
+    }
+
+    private static void AddBranch(
+        List<ArtLineResponse> lines,
+        double x,
+        double y,
+        double angle,
+        double length,
+        int depth,
+        string color,
+        DeterministicRandom random)
+    {
+        if (depth == 0 || length < 3) return;
+        var x2 = x + Math.Cos(angle) * length;
+        var y2 = y + Math.Sin(angle) * length;
+        lines.Add(new ArtLineResponse(
+            x,
+            y,
+            x2,
+            y2,
+            color,
+            Math.Max(0.5, depth * 0.8)));
+
+        var spread = 0.38 + random.NextDouble() * 0.42;
+        AddBranch(lines, x2, y2, angle - spread, length * (0.68 + random.NextDouble() * 0.12),
+            depth - 1, color, random);
+        AddBranch(lines, x2, y2, angle + spread, length * (0.68 + random.NextDouble() * 0.12),
+            depth - 1, color, random);
+        if (random.NextDouble() > 0.72)
+        {
+            AddBranch(lines, x2, y2, angle + (random.NextDouble() - 0.5) * 0.8,
+                length * 0.58, depth - 1, color, random);
+        }
+    }
+
+    private static HilbertPatternResponse CreateHilbert(byte[] digest)
+    {
+        const int size = 32;
+        var points = new List<ArtPointResponse>();
+        var orientation = digest[18] % 4;
+        var mirrored = digest[19] % 2 == 1;
+        for (var index = 0; index < size * size; index++)
+        {
+            var (x, y) = HilbertPoint(size, index);
+            var px = x / (size - 1d) * 430 + 35;
+            var py = y / (size - 1d) * 430 + 35;
+            if (mirrored) px = 500 - px;
+
+            var (rx, ry) = orientation switch
+            {
+                1 => (500 - py, px),
+                2 => (500 - px, 500 - py),
+                3 => (py, 500 - px),
+                _ => (px, py)
+            };
+            points.Add(new ArtPointResponse(rx, ry));
+        }
+        return new HilbertPatternResponse(points);
+    }
+
+    private static (int X, int Y) HilbertPoint(int size, int index)
+    {
+        var x = 0;
+        var y = 0;
+        for (var s = 1; s < size; s *= 2)
+        {
+            var rx = 1 & (index >> 1);
+            var ry = 1 & (index ^ rx);
+            if (ry == 0)
+            {
+                if (rx == 1)
+                {
+                    x = s - 1 - x;
+                    y = s - 1 - y;
+                }
+                (x, y) = (y, x);
+            }
+            x += s * rx;
+            y += s * ry;
+            index >>= 2;
+        }
+        return (x, y);
+    }
+
+    private static double Noise(double x, double y, byte seed)
+    {
+        var value = Math.Sin(x * 12.9898 + y * 78.233 + seed * 0.017) * 43758.5453;
+        return (value - Math.Floor(value)) * 2 - 1;
+    }
+
+    private sealed class DeterministicRandom(uint seed)
+    {
+        private uint _state = seed;
+
+        public double NextDouble()
+        {
+            _state = unchecked(_state * 1664525 + 1013904223);
+            return _state / (double)uint.MaxValue;
+        }
+    }
+}

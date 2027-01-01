@@ -1,0 +1,129 @@
+.text-art {
+  max-width: 64rem;
+}
+
+.text-art-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.text-art-heading h1 {
+  margin: 0;
+  line-height: 1;
+}
+
+.text-art-form {
+  margin-bottom: 0.75rem;
+}
+
+.text-art-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.text-art-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.text-art-card {
+  margin: 0;
+  min-width: 0;
+  padding: 0.75rem 0.75rem 1rem;
+  border: 1px solid #cbd2dc;
+  border-radius: 0.8rem;
+  background: #fffdfa;
+  box-shadow: 0 8px 28px rgb(31 41 55 / 8%);
+  cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.text-art-card:hover,
+.text-art-card:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 34px rgb(31 41 55 / 14%);
+  outline: none;
+}
+
+.text-art-card svg {
+  width: 100%;
+  display: block;
+  border-radius: 0.35rem;
+  background: #fffdfa;
+}
+
+.text-art-card figcaption {
+  min-height: 3.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: end;
+  gap: 0.2rem;
+  padding-top: 0.65rem;
+  text-align: center;
+}
+
+.text-art-card figcaption strong {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: #28251f;
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.text-art-card figcaption span {
+  color: #77716a;
+  font-family: system-ui, sans-serif;
+  font-size: 0.65rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.text-art-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: rgb(15 23 42 / 78%);
+  backdrop-filter: blur(8px);
+}
+
+.text-art-modal {
+  width: min(42rem, calc(100vw - 3rem));
+  max-height: calc(100vh - 3rem);
+  overflow: auto;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: #f7f3ea;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 35%);
+}
+
+.text-art-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.text-art-card-enlarged {
+  width: min(36rem, 100%);
+  margin: 0 auto;
+  cursor: default;
+  box-shadow: none;
+}
+
+@media (max-width: 680px) {
+  .text-art-grid {
+    grid-template-columns: 1fr;
+  }
+}
