@@ -201,7 +201,11 @@ export default function FourierSketch() {
         context.beginPath()
         context.strokeStyle = '#ff4f87'
         context.lineWidth = 3
-        for (let i = 0; i < reconstructedPoints.length; i++) {
+        const visibleSampleCount = Math.max(
+          1,
+          Math.floor(phaseRef.current * reconstructedPoints.length),
+        )
+        for (let i = 0; i < visibleSampleCount; i++) {
           const x = reconstructedPoints[i].x * scale + centerX
           const y = reconstructedPoints[i].y * scale + centerY
           if (i === 0) context.moveTo(x, y)
