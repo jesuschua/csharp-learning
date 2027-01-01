@@ -25,28 +25,61 @@
   gap: 0.5rem;
 }
 
+.petri-dish {
+  position: relative;
+}
+
+.petri-fullscreen-controls {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}
+
+.petri-fullscreen-button {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0.55rem;
+  place-items: center;
+}
+
+.petri-fullscreen-button svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
 .petri-dish:fullscreen {
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  gap: 0;
-  padding: 1rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
   overflow: hidden;
   border: none;
   background: Canvas;
 }
 
-.petri-dish:fullscreen canvas {
-  align-self: center;
-  justify-self: center;
-  width: min(100%, calc(100vh - 10rem));
-  margin-top: 0.5rem;
+.petri-dish:fullscreen h1,
+.petri-dish:fullscreen .petri-playback,
+.petri-dish:fullscreen .petri-status {
+  display: none;
 }
 
-.petri-dish:fullscreen .petri-status {
-  width: min(100%, calc(100vh - 10rem));
-  justify-self: center;
-  margin-bottom: 0;
+.petri-dish:fullscreen canvas {
+  width: min(100%, calc(100vh - 2rem));
+  margin: 0;
+}
+
+.petri-dish:fullscreen .petri-fullscreen-controls {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  margin: 0;
 }

@@ -41,19 +41,32 @@ export default function PetriDish() {
           <option value="4">Fast</option>
           <option value="5">Very fast</option>
         </select>
-        <button
-          type="button"
-          onClick={toggleFullscreen}
-          disabled={!document.fullscreenEnabled}
-          aria-pressed={isFullscreen}
-        >
-          {isFullscreen ? 'Exit fullscreen' : 'View fullscreen'}
-        </button>
       </nav>
       <canvas id="dish" aria-label="Competing fungal colonies" />
       <p className="petri-status">
         <span id="state" /><span id="clock" /><span id="remaining" />
       </p>
+      <div className="petri-fullscreen-controls">
+        <button
+          className="petri-fullscreen-button"
+          type="button"
+          onClick={toggleFullscreen}
+          disabled={!document.fullscreenEnabled}
+          aria-label={isFullscreen ? 'Exit fullscreen' : 'View fullscreen'}
+          aria-pressed={isFullscreen}
+          title={isFullscreen ? 'Exit fullscreen' : 'View fullscreen'}
+        >
+          {isFullscreen ? (
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 4v5H4M15 4v5h5M20 15h-5v5M9 20v-5H4" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+            </svg>
+          )}
+        </button>
+      </div>
     </section>
   )
 }
