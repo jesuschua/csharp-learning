@@ -2,6 +2,9 @@ using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
+var port = Environment.GetEnvironmentVariable("PORT") ?? "5010";
+builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+
 builder.Services.AddOpenApi("v2", options =>
 {
     options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0;
