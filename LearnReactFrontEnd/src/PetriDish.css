@@ -24,3 +24,29 @@
   justify-content: space-between;
   gap: 0.5rem;
 }
+
+.petri-dish:fullscreen {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 0;
+  padding: 1rem 2rem;
+  overflow: hidden;
+  border: none;
+  background: Canvas;
+}
+
+.petri-dish:fullscreen canvas {
+  align-self: center;
+  justify-self: center;
+  width: min(100%, calc(100vh - 10rem));
+  margin-top: 0.5rem;
+}
+
+.petri-dish:fullscreen .petri-status {
+  width: min(100%, calc(100vh - 10rem));
+  justify-self: center;
+  margin-bottom: 0;
+}

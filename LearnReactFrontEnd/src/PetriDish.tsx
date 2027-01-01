@@ -1,14 +1,32 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { startPetriSimulation } from './petriSimulation'
 import './PetriDish.css'
 
 export default function PetriDish() {
   const root = useRef<HTMLElement>(null)
+  const [isFullscreen, setIsFullscreen] = useState(false)
 
   useEffect(() => {
     if (!root.current) throw new Error('Petri dish container is unavailable')
     return startPetriSimulation(root.current)
   }, [])
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(document.fullscreenElement === root.current)
+    }
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange)
+  }, [])
+
+  const toggleFullscreen = async () => {
+    if (document.fullscreenElement === root.current) {
+      await document.exitFullscreen()
+    } else if (root.current?.requestFullscreen) {
+      await root.current.requestFullscreen()
+    }
+  }
 
   return (
     <section className="petri-dish inputPanel" ref={root}>
@@ -23,6 +41,14 @@ export default function PetriDish() {
           <option value="4">Fast</option>
           <option value="5">Very fast</option>
         </select>
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          disabled={!document.fullscreenEnabled}
+          aria-pressed={isFullscreen}
+        >
+          {isFullscreen ? 'Exit fullscreen' : 'View fullscreen'}
+        </button>
       </nav>
       <canvas id="dish" aria-label="Competing fungal colonies" />
       <p className="petri-status">
