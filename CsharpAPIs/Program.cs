@@ -86,6 +86,24 @@ app.MapGet("/prime-factors", (long num, CancellationToken cancellationToken) =>
     return PrimeFactors.PrimeFactorGetter(num);
 });
 
+app.MapGet("/prime-explorer",
+    Results<Ok<PrimeExplorerResponse>, BadRequest<PrimeExplorerError>> (
+        long num,
+        CancellationToken cancellationToken) =>
+{
+    if (num < 2)
+    {
+        return TypedResults.BadRequest(
+            new PrimeExplorerError("Enter an integer of 2 or greater."));
+    }
+
+    return TypedResults.Ok(PrimeFactorization.Explore(num));
+})
+.WithName("GetPrimeExplorer")
+.WithSummary("Returns prime status, grouped factors, and a factor tree.")
+.Produces<PrimeExplorerResponse>(StatusCodes.Status200OK)
+.Produces<PrimeExplorerError>(StatusCodes.Status400BadRequest);
+
 app.MapGet("/text-art",
     Results<Ok<TextArtResponse>, BadRequest<TextArtError>> (
         string? text,
@@ -171,6 +189,113 @@ class PrimeFactors
 
 public sealed record PrimeResult(bool IsPrime, long? FirstFactor, long? SecondFactor);
 public sealed record GreetingResponse(string Message);
+
+/// <summary>Describes an invalid prime-explorer request.</summary>
+public sealed record PrimeExplorerError(string Message);
+
+/// <summary>Contains grouped prime factorization and a visual factor tree.</summary>
+public sealed record PrimeExplorerResponse(
+    long Number,
+    bool IsPrime,
+    string Factorization,
+    IReadOnlyList<PrimeFactorGroupResponse> Groups,
+    PrimeFactorTreeNodeResponse Tree);
+
+/// <summary>Represents one prime and its exponent.</summary>
+public sealed record PrimeFactorGroupResponse(long Prime, int Exponent);
+
+/// <summary>Represents a node in a prime factorization tree.</summary>
+public sealed record PrimeFactorTreeNodeResponse(
+    long Value,
+    bool IsPrime,
+    PrimeFactorTreeNodeResponse? Left,
+    PrimeFactorTreeNodeResponse? Right);
+
+/// <summary>Creates prime-explorer responses.</summary>
+public static class PrimeFactorization
+{
+    public static PrimeExplorerResponse Explore(long number)
+    {
+        var factors = new List<long>();
+        var remainder = number;
+
+        while (remainder % 2 == 0)
+        {
+            factors.Add(2);
+            remainder /= 2;
+        }
+
+        for (var divisor = 3L; divisor <= remainder / divisor; divisor += 2)
+        {
+            while (remainder % divisor == 0)
+            {
+                factors.Add(divisor);
+                remainder /= divisor;
+            }
+        }
+
+        if (remainder > 1)
+        {
+            factors.Add(remainder);
+        }
+
+        var groups = factors
+            .GroupBy(factor => factor)
+            .Select(group => new PrimeFactorGroupResponse(group.Key, group.Count()))
+            .ToList();
+
+        var factorization = groups.Count == 0
+            ? number.ToString()
+            : string.Join(" × ", groups.Select(group =>
+                group.Exponent == 1
+                    ? group.Prime.ToString()
+                    : $"{group.Prime}^{group.Exponent}"));
+
+        return new PrimeExplorerResponse(
+            number,
+            factors.Count == 1 && factors[0] == number,
+            factorization,
+            groups,
+            CreateTree(number));
+    }
+
+    private static PrimeFactorTreeNodeResponse CreateTree(long value)
+    {
+        if (IsPrimeValue(value))
+        {
+            return new PrimeFactorTreeNodeResponse(value, true, null, null);
+        }
+
+        var factor = SmallestFactor(value);
+        return new PrimeFactorTreeNodeResponse(
+            value,
+            false,
+            CreateTree(factor),
+            CreateTree(value / factor));
+    }
+
+    private static long SmallestFactor(long value)
+    {
+        if (value % 2 == 0) return 2;
+        for (var divisor = 3L; divisor <= value / divisor; divisor += 2)
+        {
+            if (value % divisor == 0) return divisor;
+        }
+        return value;
+    }
+
+    private static bool IsPrimeValue(long value)
+    {
+        if (value < 2) return false;
+        if (value == 2) return true;
+        if (value % 2 == 0) return false;
+        for (var divisor = 3L; divisor <= value / divisor; divisor += 2)
+        {
+            if (value % divisor == 0) return false;
+        }
+        return true;
+    }
+}
 
 /// <summary>Describes an invalid text-art request.</summary>
 public sealed record TextArtError(string Message);

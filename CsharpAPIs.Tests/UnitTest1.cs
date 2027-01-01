@@ -52,3 +52,32 @@ public class TextArtGeneratorTests
         Assert.That(first.Palette, Is.Not.EqualTo(second.Palette));
     }
 }
+
+public class PrimeFactorizationTests
+{
+    [TestCase(72, "2^3 × 3^2")]
+    [TestCase(13, "13")]
+    [TestCase(97, "97")]
+    [TestCase(360, "2^3 × 3^2 × 5")]
+    public void Explore_returns_grouped_factorization(long number, string expected)
+    {
+        var result = PrimeFactorization.Explore(number);
+        var actual = string.Join(" × ", result.Groups.Select(group =>
+            group.Exponent == 1
+                ? group.Prime.ToString()
+                : $"{group.Prime}^{group.Exponent}"));
+
+        Assert.That(actual, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void Explore_builds_a_tree_for_composite_numbers()
+    {
+        var result = PrimeFactorization.Explore(72);
+
+        Assert.That(result.Tree.Value, Is.EqualTo(72));
+        Assert.That(result.Tree.Left, Is.Not.Null);
+        Assert.That(result.Tree.Right, Is.Not.Null);
+        Assert.That(result.Tree.Left!.Value, Is.EqualTo(2));
+    }
+}

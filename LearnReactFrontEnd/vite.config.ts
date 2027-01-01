@@ -10,7 +10,8 @@ export default defineConfig({
       '/greet': 'http://localhost:5010',
       '/text-art': 'http://localhost:5010',
       '/isprime': 'http://localhost:5010',
-      '/prime-factors': 'http://localhost:5010'
+      '/prime-factors': 'http://localhost:5010',
+      '/prime-explorer': 'http://localhost:5010'
     },
   },
 })

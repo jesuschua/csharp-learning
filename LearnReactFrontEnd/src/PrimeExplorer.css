@@ -1,0 +1,134 @@
+.prime-explorer {
+  max-width: 64rem;
+}
+
+.prime-explorer-result {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.prime-explorer-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #d6dbe4;
+}
+
+.prime-explorer-label {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.prime-explorer-equation {
+  display: flex;
+  align-items: baseline;
+  min-height: 2.5rem;
+  font-size: clamp(1.5rem, 5vw, 2.5rem);
+  line-height: 1;
+}
+
+.prime-factor-formula {
+  display: inline;
+  margin: 0;
+}
+
+.prime-factor-formula sup {
+  margin-left: 0.08em;
+  font-size: 0.55em;
+}
+
+.prime-times {
+  color: #64748b;
+  font-weight: 400;
+}
+
+.prime-status {
+  flex: 0 0 auto;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #d97706;
+  border-radius: 999px;
+  color: #b45309;
+  font-weight: 700;
+}
+
+.prime-status-yes {
+  border-color: #059669;
+  color: #047857;
+}
+
+.prime-tree-panel h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.prime-tree-scroll {
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0.5rem 1rem;
+  border: 1px solid #d6dbe4;
+  border-radius: 0.8rem;
+  background:
+    linear-gradient(rgba(128, 142, 166, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(128, 142, 166, 0.07) 1px, transparent 1px),
+    Canvas;
+  background-size: 24px 24px;
+}
+
+.prime-factor-tree {
+  display: block;
+  min-width: 720px;
+  margin: 0 auto;
+}
+
+.prime-tree-edge {
+  stroke: #94a3b8;
+  stroke-width: 2;
+}
+
+.prime-tree-edge-label {
+  fill: #475569;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  paint-order: stroke;
+  stroke: Canvas;
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+
+.prime-tree-svg-node {
+  fill: Canvas;
+  stroke: #64748b;
+  stroke-width: 2;
+}
+
+.prime-tree-svg-node.leaf {
+  fill: color-mix(in srgb, #059669 12%, Canvas);
+  stroke: #059669;
+  stroke-width: 2.5;
+}
+
+.prime-tree-svg-value {
+  fill: CanvasText;
+  font-family: system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+@media (max-width: 680px) {
+  .prime-explorer-summary {
+    align-items: flex-start;
+  }
+
+  .prime-explorer-equation {
+    flex-wrap: wrap;
+  }
+}
