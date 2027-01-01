@@ -509,13 +509,70 @@ function step(){
  tips=next.filter(t=>!t.col.dead&&(mode==='neutral'||grid[index(t.x,t.y)]===t.s));
  for(const t of tips)if(!t.col.hunger)t.col.live++;
 }
-function stats(){
- compose();
+function stats(render=true){
+ if(render)compose();
  const n=alive();
  $('clock').textContent='Generation '+gen;
  if(!n)playing=false;
  $('toggle').textContent=playing?'Ⅱ Pause':'▶ Start';
  $('state').textContent=!n?'Extinct':playing?(tips.length?'Running':'Resting'):'Paused'
+}
+
+let transitionFrame=0;
+function stopViewTransition(){
+ if(transitionFrame)cancelAnimationFrame(transitionFrame);
+ transitionFrame=0;
+}
+function snapshotView(){
+ const snapshot=document.createElement('canvas');
+ snapshot.width=snapshot.height=1800;
+ context(snapshot).drawImage(dish,0,0);
+ return snapshot;
+}
+function smoothViewTransition(from: HTMLCanvasElement){
+ stopViewTransition();
+ compose();
+ const target=snapshotView();
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+  view.clearRect(0,0,1800,1800);
+  view.drawImage(target,0,0);
+  return;
+ }
+ const changed=document.createElement('canvas');
+ changed.width=changed.height=1800;
+ const changedView=context(changed);
+ const fromData=context(from).getImageData(0,0,1800,1800).data;
+ const targetData=context(target).getImageData(0,0,1800,1800);
+ const changedData=targetData.data;
+ for(let i=0;i<changedData.length;i+=4){
+  const different=Math.abs(changedData[i]-fromData[i])>12||
+   Math.abs(changedData[i+1]-fromData[i+1])>12||
+   Math.abs(changedData[i+2]-fromData[i+2])>12||
+   Math.abs(changedData[i+3]-fromData[i+3])>12;
+  changedData[i+3]=different?255:0;
+ }
+ changedView.putImageData(targetData,0,0);
+ view.clearRect(0,0,1800,1800);
+ view.drawImage(from,0,0);
+ const duration=650;
+ const start=performance.now();
+ const draw=(now: number)=>{
+  const progress=Math.min(1,(now-start)/duration);
+  const eased=progress*progress*(3-2*progress);
+  view.clearRect(0,0,1800,1800);
+  view.drawImage(from,0,0);
+  view.globalAlpha=eased;
+  view.drawImage(changed,0,0);
+  view.globalAlpha=1;
+  if(progress<1){
+   transitionFrame=requestAnimationFrame(draw);
+  }else{
+   transitionFrame=0;
+   view.clearRect(0,0,1800,1800);
+   view.drawImage(target,0,0);
+  }
+ };
+ transitionFrame=requestAnimationFrame(draw);
 }
 function scatter(){
  for(let n=0;n<settings.spores;n++){
@@ -524,7 +581,7 @@ function scatter(){
  stats()
 }
 function reset(){
- clearTimeout(timer);playing=false;grid=new Int8Array(360*360).fill(-1);tips=[];gen=0;counts=[0,0,0,0];c=base;glass();
+ clearTimeout(timer);stopViewTransition();playing=false;grid=new Int8Array(360*360).fill(-1);tips=[];gen=0;counts=[0,0,0,0];c=base;glass();
  field.fill(0);buffer.fill(0);patches=[];colonies=[];used=[0,0,0,0];roots=new Int32Array(grid.length).fill(-1);zone=new Int32Array(grid.length).fill(-1);
  for(let i=0;i<1000&&patches.length<settings.foodPatches;i++)addPatch(900+jitter(1540),900+jitter(1540));
  scatter()
@@ -536,7 +593,8 @@ function schedule(){
  clearTimeout(timer);
  if(playing)timer=setTimeout(()=>{
   if(!playing)return;
-  step();stats();schedule()
+  const from=snapshotView();
+  step();stats(false);smoothViewTransition(from);schedule()
  },speeds[+$('pace').value-1])
 }
 $('toggle').onclick=()=>{playing=!playing;stats();schedule()};
@@ -552,5 +610,6 @@ c.lineCap='round';reset();
 return () => {
  playing=false;
  clearTimeout(timer);
+ stopViewTransition();
 };
 }
