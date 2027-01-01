@@ -1,0 +1,370 @@
+import { useEffect, useRef, useState } from 'react'
+import './FourierSketch.css'
+
+type Point = {
+  x: number
+  y: number
+}
+
+type Complex = {
+  re: number
+  im: number
+  frequency: number
+  amplitude: number
+  phase: number
+}
+
+const SAMPLE_COUNT = 128
+
+function distance(a: Point, b: Point) {
+  return Math.hypot(a.x - b.x, a.y - b.y)
+}
+
+function resampleByLength(points: Point[], count: number): Point[] {
+  if (points.length < 2) return points
+
+  const lengths = [0]
+  for (let i = 1; i < points.length; i++) {
+    lengths.push(lengths[i - 1] + distance(points[i - 1], points[i]))
+  }
+
+  const totalLength = lengths[lengths.length - 1]
+  if (totalLength === 0) return Array(count).fill(points[0])
+
+  const result: Point[] = []
+  let segment = 1
+
+  for (let i = 0; i < count; i++) {
+    const target = (i / count) * totalLength
+    while (segment < lengths.length - 1 && lengths[segment] < target) segment++
+
+    const start = points[segment - 1]
+    const end = points[segment]
+    const span = lengths[segment] - lengths[segment - 1]
+    const fraction = span === 0 ? 0 : (target - lengths[segment - 1]) / span
+
+    result.push({
+      x: start.x + (end.x - start.x) * fraction,
+      y: start.y + (end.y - start.y) * fraction,
+    })
+  }
+
+  return result
+}
+
+function calculateFourier(points: Point[]): Complex[] {
+  const xs = points.map(point => point.x)
+  const ys = points.map(point => point.y)
+  const centerX = (Math.min(...xs) + Math.max(...xs)) / 2
+  const centerY = (Math.min(...ys) + Math.max(...ys)) / 2
+
+  const coefficients: Complex[] = []
+
+  for (let frequency = -(SAMPLE_COUNT / 2); frequency < SAMPLE_COUNT / 2; frequency++) {
+    let re = 0
+    let im = 0
+
+    for (let n = 0; n < points.length; n++) {
+      const angle = (2 * Math.PI * frequency * n) / points.length
+      const x = points[n].x - centerX
+      const y = points[n].y - centerY
+      re += x * Math.cos(angle) + y * Math.sin(angle)
+      im += -x * Math.sin(angle) + y * Math.cos(angle)
+    }
+
+    re /= points.length
+    im /= points.length
+
+    coefficients.push({
+      re,
+      im,
+      frequency,
+      amplitude: Math.hypot(re, im),
+      phase: Math.atan2(im, re),
+    })
+  }
+
+  return coefficients.sort((a, b) => b.amplitude - a.amplitude)
+}
+
+export default function FourierSketch() {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const approximationRef = useRef<HTMLCanvasElement>(null)
+  const drawingRef = useRef<Point[]>([])
+  const originalDrawingRef = useRef<Point[]>([])
+  const coefficientsRef = useRef<Complex[]>([])
+  const drawingRef2 = useRef(false)
+  const sketchAnimationRef = useRef<number | null>(null)
+  const approximationAnimationRef = useRef<number | null>(null)
+  const phaseRef = useRef(0)
+
+  const [coefficientCount, setCoefficientCount] = useState(24)
+  const [drawingStarted, setDrawingStarted] = useState(false)
+  const [hasDrawing, setHasDrawing] = useState(false)
+
+  useEffect(() => {
+    function resizeCanvases() {
+      for (const canvas of [canvasRef.current, approximationRef.current]) {
+        if (!canvas) continue
+        const rect = canvas.getBoundingClientRect()
+        const dpr = window.devicePixelRatio || 1
+        canvas.width = rect.width * dpr
+        canvas.height = rect.height * dpr
+      }
+    }
+
+    resizeCanvases()
+    window.addEventListener('resize', resizeCanvases)
+    return () => window.removeEventListener('resize', resizeCanvases)
+  }, [])
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const context = canvas.getContext('2d')
+    if (!context) return
+
+    function draw() {
+      if (!canvas || !context) return
+      const dpr = window.devicePixelRatio || 1
+      context.setTransform(dpr, 0, 0, dpr, 0, 0)
+      context.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight)
+
+      const writtenPoints = originalDrawingRef.current.length > 1
+        ? originalDrawingRef.current
+        : drawingRef.current
+      if (writtenPoints.length > 1) {
+        context.strokeStyle = 'rgba(130, 145, 170, 0.42)'
+        context.lineWidth = 2
+        context.beginPath()
+        context.moveTo(writtenPoints[0].x, writtenPoints[0].y)
+        for (const point of writtenPoints.slice(1)) {
+          context.lineTo(point.x, point.y)
+        }
+        context.stroke()
+      }
+      sketchAnimationRef.current = requestAnimationFrame(draw)
+    }
+
+    sketchAnimationRef.current = requestAnimationFrame(draw)
+    return () => {
+      if (sketchAnimationRef.current !== null) cancelAnimationFrame(sketchAnimationRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    const canvas = approximationRef.current
+    if (!canvas) return
+    const context = canvas.getContext('2d')
+    if (!context) return
+
+    function draw() {
+      if (!canvas || !context) return
+      const dpr = window.devicePixelRatio || 1
+      context.setTransform(dpr, 0, 0, dpr, 0, 0)
+      context.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight)
+
+      if (coefficientsRef.current.length > 0) {
+        const kept = coefficientsRef.current.slice(0, coefficientCount)
+        const center = {
+          x: canvas.clientWidth / 2,
+          y: canvas.clientHeight / 2,
+        }
+        const time = phaseRef.current
+
+        context.beginPath()
+        context.strokeStyle = '#ff4f87'
+        context.lineWidth = 3
+        for (let sample = 0; sample <= 240; sample++) {
+          const sampleTime = sample / 240
+          let x = center.x
+          let y = center.y
+          for (const coefficient of kept) {
+            const angle = 2 * Math.PI * coefficient.frequency * sampleTime + coefficient.phase
+            x += coefficient.amplitude * Math.cos(angle)
+            y += coefficient.amplitude * Math.sin(angle)
+          }
+          if (sample === 0) context.moveTo(x, y)
+          else context.lineTo(x, y)
+        }
+        context.stroke()
+
+        let x = center.x
+        let y = center.y
+        context.strokeStyle = 'rgba(86, 126, 255, 0.48)'
+        context.lineWidth = 1
+        for (const coefficient of kept) {
+          const previousX = x
+          const previousY = y
+          const angle = 2 * Math.PI * coefficient.frequency * time + coefficient.phase
+          x += coefficient.amplitude * Math.cos(angle)
+          y += coefficient.amplitude * Math.sin(angle)
+          context.beginPath()
+          context.arc(previousX, previousY, coefficient.amplitude, 0, 2 * Math.PI)
+          context.stroke()
+          context.beginPath()
+          context.moveTo(previousX, previousY)
+          context.lineTo(x, y)
+          context.stroke()
+        }
+        context.beginPath()
+        context.fillStyle = '#ff4f87'
+        context.arc(x, y, 5, 0, 2 * Math.PI)
+        context.fill()
+      }
+
+      phaseRef.current += 1 / 240
+      if (phaseRef.current >= 1) phaseRef.current = 0
+      approximationAnimationRef.current = requestAnimationFrame(draw)
+    }
+
+    approximationAnimationRef.current = requestAnimationFrame(draw)
+    return () => {
+      if (approximationAnimationRef.current !== null) {
+        cancelAnimationFrame(approximationAnimationRef.current)
+      }
+    }
+  }, [coefficientCount])
+
+  function canvasPoint(event: React.PointerEvent<HTMLCanvasElement>): Point {
+    const canvas = canvasRef.current!
+    const rect = canvas.getBoundingClientRect()
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top }
+  }
+
+  function startDrawing(event: React.PointerEvent<HTMLCanvasElement>) {
+    event.currentTarget.setPointerCapture(event.pointerId)
+    drawingRef2.current = true
+    drawingRef.current = [canvasPoint(event)]
+    originalDrawingRef.current = []
+    coefficientsRef.current = []
+    setDrawingStarted(true)
+    setHasDrawing(false)
+  }
+
+  function continueDrawing(event: React.PointerEvent<HTMLCanvasElement>) {
+    if (!drawingRef2.current) return
+    const nextPoint = canvasPoint(event)
+    const previousPoint = drawingRef.current[drawingRef.current.length - 1]
+
+    if (!previousPoint || distance(previousPoint, nextPoint) > 2) {
+      drawingRef.current.push(nextPoint)
+    }
+  }
+
+  function stopDrawing(event: React.PointerEvent<HTMLCanvasElement>) {
+    if (!drawingRef2.current) return
+    drawingRef2.current = false
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+
+    if (drawingRef.current.length < 8) {
+      drawingRef.current = []
+      setDrawingStarted(false)
+      setHasDrawing(false)
+      return
+    }
+
+    originalDrawingRef.current = [...drawingRef.current]
+    analyseDrawing()
+  }
+
+  function analyseDrawing() {
+    if (originalDrawingRef.current.length < 8) return
+
+    const resampled = resampleByLength(originalDrawingRef.current, SAMPLE_COUNT)
+    drawingRef.current = resampled
+    coefficientsRef.current = calculateFourier(resampled)
+    phaseRef.current = 0
+    setDrawingStarted(false)
+    setHasDrawing(true)
+  }
+
+  function clearDrawing() {
+    drawingRef.current = []
+    originalDrawingRef.current = []
+    coefficientsRef.current = []
+    setDrawingStarted(false)
+    setHasDrawing(false)
+  }
+
+  return (
+    <section className="fourier-page">
+      <div className="fourier-heading">
+        <div>
+          <p className="eyebrow">Interactive experiment</p>
+          <h1>Fourier sketch</h1>
+        </div>
+        <button type="button" onClick={clearDrawing} disabled={!hasDrawing && !drawingStarted}>
+          Clear
+        </button>
+      </div>
+
+      <div className="fourier-layout">
+        <div className="fourier-canvases">
+          <section className="fourier-canvas-panel">
+            <h2>Sketch</h2>
+            <canvas
+              ref={canvasRef}
+              className="fourier-canvas"
+              onPointerDown={startDrawing}
+              onPointerMove={continueDrawing}
+              onPointerUp={stopDrawing}
+              onPointerCancel={stopDrawing}
+              aria-label="Freehand drawing canvas"
+            />
+          </section>
+
+          <section className="fourier-canvas-panel">
+            <h2>Approximation</h2>
+            <canvas
+              ref={approximationRef}
+              className="fourier-canvas"
+              aria-label="Fourier approximation canvas"
+            />
+          </section>
+        </div>
+
+        <aside className="fourier-controls">
+          <label htmlFor="coefficient-count">
+            Detail
+            <strong>{coefficientCount} circles</strong>
+          </label>
+          <input
+            id="coefficient-count"
+            type="range"
+            min="1"
+            max="64"
+            value={coefficientCount}
+            onChange={event => setCoefficientCount(Number(event.target.value))}
+          />
+
+          <div className="coefficient-scale" aria-hidden="true">
+            <span>Simple</span>
+            <span>Detailed</span>
+          </div>
+
+          <p className="fourier-tip">
+            {drawingStarted
+              ? 'Release to analyse the stroke.'
+              : hasDrawing
+                ? 'Move the slider to simplify or add detail.'
+                : 'Draw a loop or squiggle in the box.'}
+          </p>
+
+          <section className="fourier-formulas" aria-label="Fourier formulas">
+            <p>
+              <span>Transform</span>
+              <code>c<sub>k</sub> = 1/N &Sigma; z<sub>n</sub> e<sup>-i2&pi;kn/N</sup></code>
+            </p>
+            <p>
+              <span>Reconstruction</span>
+              <code>z(t) = &Sigma; c<sub>k</sub> e<sup>i2&pi;kt</sup></code>
+            </p>
+          </section>
+        </aside>
+      </div>
+    </section>
+  )
+}

@@ -4,8 +4,9 @@ import Greeter from './Greeter'
 import PrimeChecker from './PrimeChecker'
 import PrimeFactors from './PrimeFactors'
 import PetriDish from './PetriDish'
+import FourierSketch from './FourierSketch'
 
-type Tab = 'greeter' | 'prime-checker' | 'prime-factors' | 'petri-dish'
+type Tab = 'greeter' | 'prime-checker' | 'prime-factors' | 'petri-dish' | 'fourier-sketch'
 
 function App() {
   const [activeTab, setActiveTab] = useState<Tab>('greeter')
@@ -39,6 +40,12 @@ function App() {
         onClick={() => setActiveTab('petri-dish')}
         >Petri Dish
         </button>
+
+        <button
+        className={activeTab === 'fourier-sketch' ? 'active' : ''}
+        onClick={() => setActiveTab('fourier-sketch')}
+        >Fourier Sketch
+        </button>
       </nav>
 
       {activeTab === 'greeter' && <Greeter 
@@ -50,6 +57,7 @@ function App() {
       {activeTab === 'prime-checker' && <PrimeChecker />}
       {activeTab === 'prime-factors' && <PrimeFactors />}
       {activeTab === 'petri-dish' && <PetriDish />}
+      {activeTab === 'fourier-sketch' && <FourierSketch />}
 
     </main>
   )

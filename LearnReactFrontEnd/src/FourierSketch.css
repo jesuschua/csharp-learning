@@ -1,0 +1,140 @@
+.fourier-page {
+  max-width: 64rem;
+}
+
+.fourier-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.fourier-heading h1 {
+  margin: 0;
+  line-height: 1;
+}
+
+.eyebrow {
+  margin: 0 0 0.35rem;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.fourier-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12rem;
+  gap: 1rem;
+}
+
+.fourier-canvases {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  min-width: 0;
+}
+
+.fourier-canvas-panel h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+}
+
+.fourier-canvas {
+  width: 100%;
+  height: min(54vh, 28rem);
+  min-height: 20rem;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+  border: 1px solid #aab3c2;
+  border-radius: 0.8rem;
+  background:
+    linear-gradient(rgba(128, 142, 166, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(128, 142, 166, 0.08) 1px, transparent 1px),
+    Canvas;
+  background-size: 24px 24px;
+}
+
+.fourier-controls {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #aab3c2;
+  border-radius: 0.8rem;
+  background: Canvas;
+}
+
+.fourier-controls label {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.fourier-controls label strong {
+  color: #567eff;
+  font-size: 0.75rem;
+}
+
+.fourier-controls input[type='range'] {
+  width: 100%;
+  margin: 1rem 0 0.25rem;
+  padding: 0;
+}
+
+.coefficient-scale {
+  display: flex;
+  justify-content: space-between;
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.fourier-tip {
+  min-height: 3.5rem;
+  margin: 1.25rem 0 0;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.fourier-formulas {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #aab3c2;
+}
+
+.fourier-formulas p {
+  margin: 0 0 0.9rem;
+}
+
+.fourier-formulas span {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.fourier-formulas code {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+  line-height: 1.8;
+}
+
+@media (max-width: 720px) {
+  .fourier-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .fourier-canvases {
+    grid-template-columns: 1fr;
+  }
+
+  .fourier-canvas {
+    height: 42vh;
+    min-height: 18rem;
+  }
+}
