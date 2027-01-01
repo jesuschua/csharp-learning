@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { LongNumInputForm } from './CommonComponents'
+import { apiUrl } from './api'
 
 function PrimeFactors() {
     const [number, setNumber] = useState('')
@@ -8,7 +9,7 @@ function PrimeFactors() {
     async function getPrimeFactors() {
         try {
             const query = new URLSearchParams({ num: number })
-            const response = await fetch(`/prime-factors?${query}`)
+            const response = await fetch(apiUrl(`/prime-factors?${query}`))
 
             if (!response.ok) throw new Error('Request failed')
 

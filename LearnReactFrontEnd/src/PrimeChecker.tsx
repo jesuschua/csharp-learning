@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { LongNumInputForm } from './CommonComponents'
+import { apiUrl } from './api'
 
 function PrimeChecker() {
     const [number, setNumber] = useState('')
@@ -8,7 +9,7 @@ function PrimeChecker() {
     async function checkPrime() {
         try {
             const query = new URLSearchParams({ num: number })
-            const response = await fetch(`/isprime?${query}`)
+            const response = await fetch(apiUrl(`/isprime?${query}`))
 
             if (!response.ok) throw new Error('Request failed')
 

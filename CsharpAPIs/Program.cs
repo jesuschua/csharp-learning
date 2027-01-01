@@ -16,8 +16,16 @@ builder.Services.AddOpenApi("v2", options =>
         return Task.CompletedTask;
     });
 });
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("GitHubPages", policy =>
+        policy.WithOrigins("https://jesuschua.github.io")
+            .AllowAnyMethod()
+            .AllowAnyHeader());
+});
 
 var app = builder.Build();
+app.UseCors("GitHubPages");
 
 if (app.Environment.IsDevelopment())
 {

@@ -1,3 +1,5 @@
+import { apiUrl } from './api'
+
 type GreeterProps = {
   name: string
   setName: (name: string) => void
@@ -17,7 +19,7 @@ function Greeter(
     async function greet() {
         try {
             const query = new URLSearchParams({ name })
-            const response = await fetch(`/greet?${query}`)
+            const response = await fetch(apiUrl(`/greet?${query}`))
 
             if (!response.ok) throw new Error('Request failed')
 
