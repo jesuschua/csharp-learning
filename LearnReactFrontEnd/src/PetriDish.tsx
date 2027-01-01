@@ -28,7 +28,6 @@ export default function PetriDish() {
       <p className="petri-status">
         <span id="state" /><span id="clock" /><span id="remaining" />
       </p>
-      <p>The food glow fades at the edge of the feeding area.</p>
     </section>
   )
 }
