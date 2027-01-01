@@ -52,6 +52,10 @@ function resampleByLength(points: Point[], count: number): Point[] {
   return result
 }
 
+function createOpenStrokeExtension(points: Point[]): Point[] {
+  return [...points, ...[...points].reverse()]
+}
+
 function calculateFourier(points: Point[]): Complex[] {
   const xs = points.map(point => point.x)
   const ys = points.map(point => point.y)
@@ -60,7 +64,7 @@ function calculateFourier(points: Point[]): Complex[] {
 
   const coefficients: Complex[] = []
 
-  for (let frequency = -(SAMPLE_COUNT / 2); frequency < SAMPLE_COUNT / 2; frequency++) {
+  for (let frequency = -(points.length / 2); frequency < points.length / 2; frequency++) {
     let re = 0
     let im = 0
 
@@ -169,7 +173,7 @@ export default function FourierSketch() {
         const reconstructedPoints: Point[] = []
 
         for (let sample = 0; sample <= 240; sample++) {
-          const sampleTime = sample / 240
+          const sampleTime = (sample / 240) * 0.5
           let x = 0
           let y = 0
           for (const coefficient of kept) {
@@ -211,7 +215,9 @@ export default function FourierSketch() {
         for (const coefficient of kept) {
           const previousX = x
           const previousY = y
-          const angle = 2 * Math.PI * coefficient.frequency * phaseRef.current + coefficient.phase
+          const angle =
+            2 * Math.PI * coefficient.frequency * phaseRef.current * 0.5 +
+            coefficient.phase
           x += coefficient.amplitude * scale * Math.cos(angle)
           y += coefficient.amplitude * scale * Math.sin(angle)
           context.beginPath()
@@ -290,7 +296,7 @@ export default function FourierSketch() {
 
     const resampled = resampleByLength(originalDrawingRef.current, SAMPLE_COUNT)
     drawingRef.current = resampled
-    setCoefficients(calculateFourier(resampled))
+    setCoefficients(calculateFourier(createOpenStrokeExtension(resampled)))
     setDrawingStarted(false)
     setHasDrawing(true)
   }
@@ -346,7 +352,7 @@ export default function FourierSketch() {
               ? 'Release to analyse the stroke.'
               : hasDrawing
                 ? 'Move the slider to simplify or add detail.'
-                : 'Draw a loop or squiggle in the box.'}
+                : 'Draw an open stroke in the box.'}
           </p>
 
           {coefficients.length > 0 && (
