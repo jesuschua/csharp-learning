@@ -92,13 +92,13 @@ export default function FourierSketch() {
   const approximationRef = useRef<HTMLCanvasElement>(null)
   const drawingRef = useRef<Point[]>([])
   const originalDrawingRef = useRef<Point[]>([])
-  const coefficientsRef = useRef<Complex[]>([])
   const drawingRef2 = useRef(false)
   const sketchAnimationRef = useRef<number | null>(null)
   const approximationAnimationRef = useRef<number | null>(null)
   const phaseRef = useRef(0)
 
   const [coefficientCount, setCoefficientCount] = useState(24)
+  const [coefficients, setCoefficients] = useState<Complex[]>([])
   const [drawingStarted, setDrawingStarted] = useState(false)
   const [hasDrawing, setHasDrawing] = useState(false)
 
@@ -164,43 +164,58 @@ export default function FourierSketch() {
       context.setTransform(dpr, 0, 0, dpr, 0, 0)
       context.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight)
 
-      if (coefficientsRef.current.length > 0) {
-        const kept = coefficientsRef.current.slice(0, coefficientCount)
-        const center = {
-          x: canvas.clientWidth / 2,
-          y: canvas.clientHeight / 2,
-        }
-        const time = phaseRef.current
+      if (coefficients.length > 0) {
+        const kept = coefficients.slice(0, coefficientCount)
+        const reconstructedPoints: Point[] = []
 
-        context.beginPath()
-        context.strokeStyle = '#ff4f87'
-        context.lineWidth = 3
         for (let sample = 0; sample <= 240; sample++) {
           const sampleTime = sample / 240
-          let x = center.x
-          let y = center.y
+          let x = 0
+          let y = 0
           for (const coefficient of kept) {
             const angle = 2 * Math.PI * coefficient.frequency * sampleTime + coefficient.phase
             x += coefficient.amplitude * Math.cos(angle)
             y += coefficient.amplitude * Math.sin(angle)
           }
-          if (sample === 0) context.moveTo(x, y)
+          reconstructedPoints.push({ x, y })
+        }
+
+        const xs = reconstructedPoints.map(point => point.x)
+        const ys = reconstructedPoints.map(point => point.y)
+        const minX = Math.min(...xs)
+        const maxX = Math.max(...xs)
+        const minY = Math.min(...ys)
+        const maxY = Math.max(...ys)
+        const scale = Math.min(
+          (canvas.clientWidth * 0.82) / Math.max(maxX - minX, 1),
+          (canvas.clientHeight * 0.82) / Math.max(maxY - minY, 1),
+        )
+        const centerX = (canvas.clientWidth - (minX + maxX) * scale) / 2
+        const centerY = (canvas.clientHeight - (minY + maxY) * scale) / 2
+
+        context.beginPath()
+        context.strokeStyle = '#ff4f87'
+        context.lineWidth = 3
+        for (let i = 0; i < reconstructedPoints.length; i++) {
+          const x = reconstructedPoints[i].x * scale + centerX
+          const y = reconstructedPoints[i].y * scale + centerY
+          if (i === 0) context.moveTo(x, y)
           else context.lineTo(x, y)
         }
         context.stroke()
 
-        let x = center.x
-        let y = center.y
+        let x = centerX
+        let y = centerY
         context.strokeStyle = 'rgba(86, 126, 255, 0.48)'
         context.lineWidth = 1
         for (const coefficient of kept) {
           const previousX = x
           const previousY = y
-          const angle = 2 * Math.PI * coefficient.frequency * time + coefficient.phase
-          x += coefficient.amplitude * Math.cos(angle)
-          y += coefficient.amplitude * Math.sin(angle)
+          const angle = 2 * Math.PI * coefficient.frequency * phaseRef.current + coefficient.phase
+          x += coefficient.amplitude * scale * Math.cos(angle)
+          y += coefficient.amplitude * scale * Math.sin(angle)
           context.beginPath()
-          context.arc(previousX, previousY, coefficient.amplitude, 0, 2 * Math.PI)
+          context.arc(previousX, previousY, coefficient.amplitude * scale, 0, 2 * Math.PI)
           context.stroke()
           context.beginPath()
           context.moveTo(previousX, previousY)
@@ -224,7 +239,7 @@ export default function FourierSketch() {
         cancelAnimationFrame(approximationAnimationRef.current)
       }
     }
-  }, [coefficientCount])
+  }, [coefficients, coefficientCount])
 
   function canvasPoint(event: React.PointerEvent<HTMLCanvasElement>): Point {
     const canvas = canvasRef.current!
@@ -237,7 +252,7 @@ export default function FourierSketch() {
     drawingRef2.current = true
     drawingRef.current = [canvasPoint(event)]
     originalDrawingRef.current = []
-    coefficientsRef.current = []
+    setCoefficients([])
     setDrawingStarted(true)
     setHasDrawing(false)
   }
@@ -275,8 +290,7 @@ export default function FourierSketch() {
 
     const resampled = resampleByLength(originalDrawingRef.current, SAMPLE_COUNT)
     drawingRef.current = resampled
-    coefficientsRef.current = calculateFourier(resampled)
-    phaseRef.current = 0
+    setCoefficients(calculateFourier(resampled))
     setDrawingStarted(false)
     setHasDrawing(true)
   }
@@ -284,7 +298,7 @@ export default function FourierSketch() {
   function clearDrawing() {
     drawingRef.current = []
     originalDrawingRef.current = []
-    coefficientsRef.current = []
+    setCoefficients([])
     setDrawingStarted(false)
     setHasDrawing(false)
   }
@@ -320,31 +334,13 @@ export default function FourierSketch() {
             <h2>Approximation</h2>
             <canvas
               ref={approximationRef}
-              className="fourier-canvas"
-              aria-label="Fourier approximation canvas"
+              className="fourier-canvas fourier-canvas-read-only approximation-canvas"
+              aria-label="Animated Fourier approximation"
             />
           </section>
         </div>
 
         <aside className="fourier-controls">
-          <label htmlFor="coefficient-count">
-            Detail
-            <strong>{coefficientCount} circles</strong>
-          </label>
-          <input
-            id="coefficient-count"
-            type="range"
-            min="1"
-            max="64"
-            value={coefficientCount}
-            onChange={event => setCoefficientCount(Number(event.target.value))}
-          />
-
-          <div className="coefficient-scale" aria-hidden="true">
-            <span>Simple</span>
-            <span>Detailed</span>
-          </div>
-
           <p className="fourier-tip">
             {drawingStarted
               ? 'Release to analyse the stroke.'
@@ -353,16 +349,56 @@ export default function FourierSketch() {
                 : 'Draw a loop or squiggle in the box.'}
           </p>
 
-          <section className="fourier-formulas" aria-label="Fourier formulas">
-            <p>
-              <span>Transform</span>
-              <code>c<sub>k</sub> = 1/N &Sigma; z<sub>n</sub> e<sup>-i2&pi;kn/N</sup></code>
-            </p>
-            <p>
-              <span>Reconstruction</span>
-              <code>z(t) = &Sigma; c<sub>k</sub> e<sup>i2&pi;kt</sup></code>
-            </p>
-          </section>
+          {coefficients.length > 0 && (
+            <section className="series-builder" aria-label="Progressive Fourier series">
+              <h2>Fourier series</h2>
+              <div className="series-detail">
+                <label htmlFor="coefficient-count">
+                  Terms included
+                  <strong>{coefficientCount} / 64</strong>
+                </label>
+                <input
+                  id="coefficient-count"
+                  type="range"
+                  min="1"
+                  max="64"
+                  value={coefficientCount}
+                  onChange={event => setCoefficientCount(Number(event.target.value))}
+                />
+                <div className="coefficient-scale" aria-hidden="true">
+                  <span>Minimal</span>
+                  <span>Detailed</span>
+                </div>
+              </div>
+              <div className="series-equation">
+                z(t) = c<sub>0</sub>
+                {coefficients.slice(0, coefficientCount).map(coefficient => (
+                  <span key={coefficient.frequency} className="series-term">
+                    {' + '}c<sub>{coefficient.frequency >= 0 ? '+' : ''}{coefficient.frequency}</sub>
+                    e<sup>i2π{coefficient.frequency >= 0 ? '+' : ''}{coefficient.frequency}t</sup>
+                  </span>
+                ))}
+              </div>
+
+              <ol className="series-list">
+                {coefficients.slice(0, coefficientCount).map(coefficient => (
+                  <li key={coefficient.frequency}>
+                    <span className="series-frequency">
+                      k = {coefficient.frequency >= 0 ? '+' : ''}{coefficient.frequency}
+                    </span>
+                    <code>
+                      {coefficient.re.toFixed(2)}
+                      {coefficient.im >= 0 ? ' +' : ' -'}
+                      {' '}{Math.abs(coefficient.im).toFixed(2)}i
+                    </code>
+                    <span className="series-polar">
+                      {coefficient.amplitude.toFixed(2)}∠{(coefficient.phase * 180 / Math.PI).toFixed(0)}°
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
         </aside>
       </div>
     </section>

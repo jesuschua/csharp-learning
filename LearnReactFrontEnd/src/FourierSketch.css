@@ -1,5 +1,5 @@
 .fourier-page {
-  max-width: 64rem;
+  max-width: 76rem;
 }
 
 .fourier-heading {
@@ -25,7 +25,7 @@
 
 .fourier-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 12rem;
+  grid-template-columns: minmax(0, 1fr) 18rem;
   gap: 1rem;
 }
 
@@ -43,8 +43,8 @@
 
 .fourier-canvas {
   width: 100%;
-  height: min(54vh, 28rem);
-  min-height: 20rem;
+  height: min(50vh, 24rem);
+  min-height: 17rem;
   display: block;
   touch-action: none;
   cursor: crosshair;
@@ -55,6 +55,139 @@
     linear-gradient(90deg, rgba(128, 142, 166, 0.08) 1px, transparent 1px),
     Canvas;
   background-size: 24px 24px;
+}
+
+.fourier-canvas-read-only {
+  touch-action: default;
+  cursor: default;
+  user-select: none;
+}
+
+.approximation-canvas {
+  background: Canvas;
+  border-style: solid;
+}
+
+.series-window {
+  height: min(50vh, 24rem);
+  min-height: 17rem;
+  overflow: auto;
+  border: 1px solid #aab3c2;
+  border-radius: 0.8rem;
+  background: Canvas;
+  padding: 1rem;
+}
+
+.series-empty {
+  margin: 0;
+  color: #64748b;
+}
+
+.series-reconstruction {
+  margin-bottom: 0.8rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid #d6dbe4;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 700;
+}
+
+.series-sign {
+  color: #567eff;
+}
+
+.series-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.series-list li {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.42rem 0;
+  border-bottom: 1px solid rgba(128, 142, 166, 0.12);
+}
+
+.series-builder {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #aab3c2;
+}
+
+.series-builder h2 {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+}
+
+.series-equation {
+  max-height: 8rem;
+  overflow: auto;
+  margin-bottom: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: rgba(128, 142, 166, 0.08);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  line-height: 1.9;
+}
+
+.series-term {
+  color: #567eff;
+}
+
+.series-builder .series-list {
+  max-height: 14rem;
+  overflow: auto;
+  border-top: 1px solid rgba(128, 142, 166, 0.12);
+}
+
+.series-polar {
+  grid-column: 2;
+  color: #64748b;
+  font-size: 0.72rem;
+}
+
+.fourier-series {
+  margin-top: 1rem;
+  max-height: 18rem;
+  overflow: auto;
+  border: 1px solid #aab3c2;
+  border-radius: 0.8rem;
+  padding: 1rem;
+  background: Canvas;
+}
+
+.series-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #d6dbe4;
+}
+
+.series-heading h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.series-heading span,
+.series-polar {
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.series-frequency {
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.series-list code {
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
 }
 
 .fourier-controls {
@@ -77,9 +210,9 @@
   font-size: 0.75rem;
 }
 
-.fourier-controls input[type='range'] {
+.series-detail input[type='range'] {
   width: 100%;
-  margin: 1rem 0 0.25rem;
+  margin: 0.75rem 0 0.25rem;
   padding: 0;
 }
 
