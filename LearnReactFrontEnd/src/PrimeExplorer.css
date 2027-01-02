@@ -64,15 +64,14 @@
   color: #047857;
 }
 
-.prime-tree-panel h2 {
+.prime-sculpture-panel h2 {
   margin: 0 0 0.75rem;
   font-size: 1rem;
 }
 
-.prime-tree-scroll {
+.prime-spiral-sculpture {
   min-width: 0;
-  overflow-x: auto;
-  padding: 0.5rem 1rem;
+  overflow: hidden;
   border: 1px solid #d6dbe4;
   border-radius: 0.8rem;
   background:
@@ -82,45 +81,33 @@
   background-size: 24px 24px;
 }
 
-.prime-factor-tree {
+.prime-spiral-sculpture svg {
+  width: 100%;
+  height: min(38rem, 58vh);
   display: block;
-  min-width: 720px;
-  margin: 0 auto;
 }
 
-.prime-tree-edge {
-  stroke: #94a3b8;
-  stroke-width: 2;
+.prime-sculpture-guide {
+  fill: none;
+  stroke: #7a8796;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 7;
+  opacity: 0.7;
 }
 
-.prime-tree-edge-label {
-  fill: #475569;
+.prime-sculpture-column {
+  filter: drop-shadow(0 8px 5px rgb(15 23 42 / 20%));
+}
+
+.prime-sculpture-label {
+  fill: #dfe7ef;
   font-family: system-ui, sans-serif;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 800;
-  paint-order: stroke;
-  stroke: Canvas;
-  stroke-width: 6px;
-  stroke-linejoin: round;
 }
 
-.prime-tree-svg-node {
-  fill: Canvas;
-  stroke: #64748b;
-  stroke-width: 2;
-}
-
-.prime-tree-svg-node.leaf {
-  fill: color-mix(in srgb, #059669 12%, Canvas);
-  stroke: #059669;
-  stroke-width: 2.5;
-}
-
-.prime-tree-svg-value {
-  fill: CanvasText;
-  font-family: system-ui, sans-serif;
-  font-size: 18px;
-  font-weight: 800;
+.prime-sculpture-label.used {
+  fill: white;
 }
 
 @media (max-width: 680px) {

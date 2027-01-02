@@ -199,6 +199,8 @@ public sealed record PrimeExplorerResponse(
     bool IsPrime,
     string Factorization,
     IReadOnlyList<PrimeFactorGroupResponse> Groups,
+    IReadOnlyList<long> PrimeAxis,
+    IReadOnlyList<long> Factors,
     PrimeFactorTreeNodeResponse Tree);
 
 /// <summary>Represents one prime and its exponent.</summary>
@@ -256,7 +258,26 @@ public static class PrimeFactorization
             factors.Count == 1 && factors[0] == number,
             factorization,
             groups,
+            CreatePrimeAxis(groups),
+            factors,
             CreateTree(number));
+    }
+
+    private static IReadOnlyList<long> CreatePrimeAxis(
+        IReadOnlyList<PrimeFactorGroupResponse> groups)
+    {
+        var axis = Enumerable.Range(2, 28)
+            .Where(candidate => IsPrimeValue(candidate))
+            .Select(candidate => (long)candidate)
+            .Take(12)
+            .ToHashSet();
+
+        foreach (var group in groups)
+        {
+            axis.Add(group.Prime);
+        }
+
+        return axis.Order().ToList();
     }
 
     private static PrimeFactorTreeNodeResponse CreateTree(long value)

@@ -80,4 +80,25 @@ public class PrimeFactorizationTests
         Assert.That(result.Tree.Right, Is.Not.Null);
         Assert.That(result.Tree.Left!.Value, Is.EqualTo(2));
     }
+
+    [TestCase(72, 5)]
+    [TestCase(1024, 10)]
+    [TestCase(13, 1)]
+    public void Explore_returns_the_ordered_factor_sequence(long number, int expectedCount)
+    {
+        var result = PrimeFactorization.Explore(number);
+
+        Assert.That(result.Factors, Has.Count.EqualTo(expectedCount));
+        Assert.That(result.Factors.Aggregate(1L, (product, factor) => product * factor), Is.EqualTo(number));
+    }
+
+    [Test]
+    public void Explore_returns_a_scaled_prime_axis()
+    {
+        var result = PrimeFactorization.Explore(72);
+
+        Assert.That(result.PrimeAxis, Does.Contain(2));
+        Assert.That(result.PrimeAxis, Does.Contain(3));
+        Assert.That(result.PrimeAxis, Has.Count.LessThan(20));
+    }
 }
