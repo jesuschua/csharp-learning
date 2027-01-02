@@ -12,9 +12,9 @@
 
 .petri-dish canvas {
   display: block;
-  width: 100%;
+  width: min(100%, 34rem);
   aspect-ratio: 1;
-  margin-top: 1rem;
+  margin: 1rem auto 0;
   border-radius: 50%;
 }
 
@@ -27,6 +27,8 @@
 
 .petri-dish {
   position: relative;
+  max-width: 38rem;
+  margin-inline: auto;
 }
 
 .petri-fullscreen-controls {
@@ -56,6 +58,7 @@
 .petri-dish:fullscreen {
   box-sizing: border-box;
   width: 100%;
+  max-width: none;
   height: 100%;
   display: flex;
   align-items: center;
