@@ -91,6 +91,114 @@ function calculateFourier(points: Point[]): Complex[] {
   return coefficients.sort((a, b) => b.amplitude - a.amplitude)
 }
 
+function calculateLikeness(
+  coefficients: Complex[],
+  coefficientCount: number,
+  targetPoints: Point[],
+): number {
+  if (coefficients.length === 0) return 0
+  if (targetPoints.length < 2) return 0
+
+  const periodicTarget = createOpenStrokeExtension(targetPoints)
+  const xs = periodicTarget.map(point => point.x)
+  const ys = periodicTarget.map(point => point.y)
+  const centerX = (Math.min(...xs) + Math.max(...xs)) / 2
+  const centerY = (Math.min(...ys) + Math.max(...ys)) / 2
+  const width = Math.max(...xs) - Math.min(...xs)
+  const height = Math.max(...ys) - Math.min(...ys)
+  const characteristicLength = Math.max(Math.hypot(width, height), 1)
+
+  const kept = coefficients.slice(0, coefficientCount)
+  const reconstructedPoints: Point[] = []
+
+  for (let index = 0; index < 240; index++) {
+    const time = index / 240
+    let reconstructedX = 0
+    let reconstructedY = 0
+
+    for (const coefficient of kept) {
+      const angle =
+        2 * Math.PI * coefficient.frequency * time +
+        coefficient.phase
+      reconstructedX += coefficient.amplitude * Math.cos(angle)
+      reconstructedY += coefficient.amplitude * Math.sin(angle)
+    }
+
+    reconstructedPoints.push({
+      x: reconstructedX,
+      y: reconstructedY,
+    })
+  }
+
+  const targetNormalized = periodicTarget.map(point => ({
+    x: (point.x - centerX) / characteristicLength,
+    y: (point.y - centerY) / characteristicLength,
+  }))
+  const reconstructionNormalized = reconstructedPoints.map(point => ({
+    x: point.x / characteristicLength,
+    y: point.y / characteristicLength,
+  }))
+
+  const gridSize = 96
+  const gridOffset = gridSize / 2
+  const gridScale = gridSize * 0.42
+
+  function rasterize(points: Point[]): Set<number> {
+    const cells = new Set<number>()
+
+    for (let index = 1; index < points.length; index++) {
+      const startX = points[index - 1].x * gridScale + gridOffset
+      const startY = points[index - 1].y * gridScale + gridOffset
+      const endX = points[index].x * gridScale + gridOffset
+      const endY = points[index].y * gridScale + gridOffset
+      const steps = Math.max(
+        1,
+        Math.ceil(Math.max(Math.abs(endX - startX), Math.abs(endY - startY))),
+      )
+
+      for (let step = 0; step <= steps; step++) {
+        const fraction = step / steps
+        const x = Math.round(startX + (endX - startX) * fraction)
+        const y = Math.round(startY + (endY - startY) * fraction)
+
+        if (x < 0 || y < 0 || x >= gridSize || y >= gridSize) continue
+
+        for (let row = -1; row <= 1; row++) {
+          for (let column = -1; column <= 1; column++) {
+            const pixelX = x + column
+            const pixelY = y + row
+            if (
+              pixelX >= 0 &&
+              pixelY >= 0 &&
+              pixelX < gridSize &&
+              pixelY < gridSize
+            ) {
+              cells.add(pixelY * gridSize + pixelX)
+            }
+          }
+        }
+      }
+    }
+
+    return cells
+  }
+
+  const targetCells = rasterize(targetNormalized)
+  const reconstructionCells = rasterize(reconstructionNormalized)
+  let overlap = 0
+
+  for (const cell of targetCells) {
+    if (reconstructionCells.has(cell)) overlap++
+  }
+
+  if (targetCells.size === 0 || reconstructionCells.size === 0) return 0
+
+  const diceSimilarity =
+    (2 * overlap) / (targetCells.size + reconstructionCells.size)
+
+  return Math.min(100, Math.max(0, diceSimilarity * 100))
+}
+
 export default function FourierSketch() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const approximationRef = useRef<HTMLCanvasElement>(null)
@@ -106,6 +214,11 @@ export default function FourierSketch() {
   const [coefficients, setCoefficients] = useState<Complex[]>([])
   const [drawingStarted, setDrawingStarted] = useState(false)
   const [hasDrawing, setHasDrawing] = useState(false)
+  const likeness = calculateLikeness(
+    coefficients,
+    coefficientCount,
+    drawingRef.current,
+  )
 
   useEffect(() => {
     function resizeCanvases() {
@@ -375,13 +488,12 @@ export default function FourierSketch() {
         </div>
 
         <aside className="fourier-controls">
-          <p className="fourier-tip">
-            {drawingStarted
-              ? 'Release to analyse the stroke.'
-              : hasDrawing
-                ? 'Each detail level completes the stroke before advancing.'
-                : 'Draw an open stroke in the box.'}
-          </p>
+          {drawingStarted && (
+            <p className="fourier-tip">Release to analyse the stroke.</p>
+          )}
+          {!drawingStarted && !hasDrawing && (
+            <p className="fourier-tip">Draw an open stroke in the box.</p>
+          )}
 
           {coefficients.length > 0 && (
             <section className="series-builder" aria-label="Progressive Fourier series">
@@ -391,6 +503,22 @@ export default function FourierSketch() {
                 <strong>{coefficientCount} / 30</strong>
                 <div className="sequence-progress" aria-label={`Step ${coefficientCount} of 30`}>
                   <span style={{ width: `${(coefficientCount / 30) * 100}%` }} />
+                </div>
+              </div>
+              <div className="likeness-detail">
+                <div>
+                  <span>Likeness</span>
+                  <strong>{likeness.toFixed(1)}%</strong>
+                </div>
+                <div
+                  className="likeness-progress"
+                  role="progressbar"
+                  aria-label="Fourier likeness"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={likeness}
+                >
+                  <span style={{ width: `${likeness}%` }} />
                 </div>
               </div>
               <div className="series-equation">

@@ -116,9 +116,7 @@
 }
 
 .series-builder {
-  margin-top: 1.25rem;
-  padding-top: 1rem;
-  border-top: 1px solid #aab3c2;
+  margin-top: 0;
 }
 
 .series-builder h2 {
@@ -246,6 +244,42 @@
   transition: width 220ms ease;
 }
 
+.likeness-detail {
+  margin-bottom: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.5rem;
+  background: rgba(86, 126, 255, 0.08);
+}
+
+.likeness-detail > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.likeness-detail strong {
+  color: #567eff;
+  font-size: 0.95rem;
+}
+
+.likeness-progress {
+  height: 0.45rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(128, 142, 166, 0.16);
+}
+
+.likeness-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #567eff, #ff4f87);
+  transition: width 220ms ease;
+}
+
 .coefficient-scale {
   display: flex;
   justify-content: space-between;
@@ -255,7 +289,7 @@
 
 .fourier-tip {
   min-height: 3.5rem;
-  margin: 1.25rem 0 0;
+  margin: 0 0 1.25rem;
   color: #64748b;
   font-size: 0.875rem;
 }
