@@ -506,7 +506,6 @@ export default function FourierSketch() {
     <section className="fourier-page">
       <div className="fourier-heading">
         <div>
-          <p className="eyebrow">Interactive experiment</p>
           <h1>Fourier sketch</h1>
         </div>
         <div className="fourier-heading-actions">
@@ -558,10 +557,17 @@ export default function FourierSketch() {
             />
           </section>
 
-          {coefficients.length > 0 && (
-            <section className="fourier-details-section" aria-label="Fourier details">
-              <h2>Fourier details</h2>
-              <div className="fourier-details-panel">
+          <section className="fourier-details-section" aria-label="Fourier details">
+            <h2>Fourier details</h2>
+            <div className="fourier-details-panel">
+              {coefficients.length > 0 ? (
+                <>
+                {goodEnoughStep !== null && (
+                  <div className="good-enough-estimate">
+                    <span>Estimated good likeness (95%)</span>
+                    <strong>{goodEnoughStep} terms</strong>
+                  </div>
+                )}
                 <div className="series-detail">
                   <span>Terms included</span>
                   <strong>{coefficientCount} / {maximumStep}</strong>
@@ -569,12 +575,6 @@ export default function FourierSketch() {
                     <span style={{ width: `${(coefficientCount / maximumStep) * 100}%` }} />
                   </div>
                 </div>
-                {goodEnoughStep !== null && (
-                  <div className="good-enough-estimate">
-                    <span>Steps to 95% likeness</span>
-                    <strong>~{goodEnoughStep} terms</strong>
-                  </div>
-                )}
                 <div className="likeness-detail">
                   <div>
                     <span>Likeness</span>
@@ -591,15 +591,18 @@ export default function FourierSketch() {
                     <span style={{ width: `${likeness}%` }} />
                   </div>
                 </div>
-              </div>
-            </section>
-          )}
+                </>
+              ) : (
+                <div className="fourier-details-empty">Draw a stroke to calculate Fourier details.</div>
+              )}
+            </div>
+          </section>
         </div>
       </div>
 
-      {coefficients.length > 0 && (
-        <section className="series-equation-section" aria-label="Fourier terms">
-          <h2>Terms</h2>
+      <section className="series-equation-section" aria-label="Fourier terms">
+        <h2>Terms</h2>
+        {coefficients.length > 0 ? (
           <div className="series-equation">
             z(t) = c<sub>0</sub>
             {coefficients.slice(0, coefficientCount).map(coefficient => (
@@ -609,8 +612,8 @@ export default function FourierSketch() {
               </span>
             ))}
           </div>
-        </section>
-      )}
+        ) : null}
+      </section>
     </section>
   )
 }

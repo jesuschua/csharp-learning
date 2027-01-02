@@ -161,7 +161,6 @@ export default function TextArt() {
     <section className="text-art">
       <header className="text-art-heading">
         <div>
-          <p className="eyebrow">Deterministic SVG study</p>
           <h1>Text to Art</h1>
         </div>
       </header>

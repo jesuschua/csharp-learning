@@ -29,7 +29,7 @@ export default function PetriDish() {
   }
 
   return (
-    <section className="petri-dish inputPanel" ref={root}>
+    <section className="petri-dish" ref={root}>
       <h1>Petri Dish</h1>
       <nav className="petri-playback" aria-label="Playback">
         <button id="toggle">▶ Start</button>

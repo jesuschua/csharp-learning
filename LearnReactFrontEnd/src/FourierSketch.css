@@ -19,15 +19,6 @@
   line-height: 1;
 }
 
-.eyebrow {
-  margin: 0 0 0.35rem;
-  color: #64748b;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
 .fourier-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -50,6 +41,9 @@
   border-radius: 0.8rem;
   background: Canvas;
   overflow: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .fourier-canvas-panel h2,
@@ -200,6 +194,17 @@
   font-size: 0.875rem;
 }
 
+.fourier-details-empty,
+.series-equation-empty {
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.fourier-details-empty {
+  margin: auto;
+  text-align: center;
+}
+
 .series-equation {
   max-height: 8rem;
   overflow: auto;
@@ -315,10 +320,15 @@
 }
 
 .likeness-detail {
-  margin-bottom: 0.75rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: 0.5rem;
-  background: rgba(86, 126, 255, 0.08);
+  margin: 0.75rem 0 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.fourier-details-panel .series-detail,
+.fourier-details-panel .likeness-detail {
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .likeness-detail > div:first-child {
@@ -333,6 +343,26 @@
 .likeness-detail strong {
   color: #567eff;
   font-size: 0.95rem;
+}
+
+.fourier-details-panel .good-enough-estimate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.25rem;
+  margin: 0 0 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(128, 142, 166, 0.18);
+  color: #64748b;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.fourier-details-panel .good-enough-estimate strong {
+  color: #567eff;
+  font-size: 1.65rem;
+  line-height: 1.1;
 }
 
 .likeness-progress {

@@ -200,7 +200,7 @@ export default function PrimeExplorer() {
   }
 
   return (
-    <section className="prime-explorer inputPanel">
+    <section className="prime-explorer">
       <h1>Prime Explorer</h1>
       <form onSubmit={event => {
         event.preventDefault()
