@@ -241,7 +241,6 @@ export default function PrimeExplorer() {
             <div className="prime-art-toolbar">
               <div>
                 <span className="prime-explorer-label">Factor sunburst</span>
-                <h2>One number, shown as its prime proportions</h2>
               </div>
             </div>
             <div className="prime-art-canvas">
