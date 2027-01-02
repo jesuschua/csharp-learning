@@ -30,7 +30,9 @@ export default function PetriDish() {
 
   return (
     <section className="petri-dish" ref={root}>
-      <h1>Petri Dish</h1>
+      <header className="tab-heading">
+        <h1>Petri Dish</h1>
+      </header>
       <nav className="petri-playback" aria-label="Playback">
         <button id="toggle">▶ Start</button>
         <button id="reset">New dish</button>

@@ -504,10 +504,10 @@ export default function FourierSketch() {
 
   return (
     <section className="fourier-page">
-      <div className="fourier-heading">
+      <header className="fourier-heading tab-heading">
         <div>
           <h1>Fourier sketch</h1>
-        </div>
+        </header>
         <div className="fourier-heading-actions">
           <button
             type="button"

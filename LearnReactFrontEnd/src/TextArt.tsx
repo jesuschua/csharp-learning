@@ -159,7 +159,7 @@ export default function TextArt() {
 
   return (
     <section className="text-art">
-      <header className="text-art-heading">
+      <header className="text-art-heading tab-heading">
         <div>
           <h1>Text to Art</h1>
         </div>

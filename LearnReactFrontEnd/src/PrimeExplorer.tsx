@@ -201,7 +201,9 @@ export default function PrimeExplorer() {
 
   return (
     <section className="prime-explorer">
-      <h1>Prime Explorer</h1>
+      <header className="tab-heading">
+        <h1>Prime Explorer</h1>
+      </header>
       <form onSubmit={event => {
         event.preventDefault()
         explore()
