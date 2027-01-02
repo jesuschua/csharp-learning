@@ -122,6 +122,30 @@ app.MapGet("/text-art",
 .Produces<TextArtResponse>(StatusCodes.Status200OK)
 .Produces<TextArtError>(StatusCodes.Status400BadRequest);
 
+app.MapPost("/fourier-analysis",
+    Results<Ok<FourierAnalysisResponse>, BadRequest<FourierAnalysisError>> (
+        FourierAnalysisRequest request,
+        CancellationToken cancellationToken) =>
+{
+    if (request.Points is null || request.Points.Count < 8)
+    {
+        return TypedResults.BadRequest(
+            new FourierAnalysisError("Draw at least eight points before analyzing."));
+    }
+
+    if (request.Points.Count > 10_000)
+    {
+        return TypedResults.BadRequest(
+            new FourierAnalysisError("The drawing contains too many points."));
+    }
+
+    return TypedResults.Ok(FourierAnalysis.Analyze(request.Points));
+})
+.WithName("AnalyzeFourierDrawing")
+.WithSummary("Analyzes a freehand drawing with a discrete Fourier transform.")
+.Produces<FourierAnalysisResponse>(StatusCodes.Status200OK)
+.Produces<FourierAnalysisError>(StatusCodes.Status400BadRequest);
+
 app.Run();
 
 public class IsPrime
@@ -315,6 +339,275 @@ public static class PrimeFactorization
             if (value % divisor == 0) return false;
         }
         return true;
+    }
+}
+
+/// <summary>Contains the points captured by a freehand Fourier drawing.</summary>
+public sealed record FourierAnalysisRequest
+{
+    public required IReadOnlyList<FourierPointResponse> Points { get; init; }
+}
+
+/// <summary>Describes an invalid Fourier analysis request.</summary>
+public sealed record FourierAnalysisError(string Message);
+
+/// <summary>Contains one two-dimensional point in a Fourier drawing.</summary>
+public sealed record FourierPointResponse(double X, double Y);
+
+/// <summary>Contains one Fourier coefficient and its polar representation.</summary>
+public sealed record FourierCoefficientResponse(
+    double Real,
+    double Imaginary,
+    int Frequency,
+    double Amplitude,
+    double Phase);
+
+/// <summary>Contains the result of analyzing a freehand Fourier drawing.</summary>
+public sealed record FourierAnalysisResponse(
+    IReadOnlyList<FourierPointResponse> ResampledPoints,
+    IReadOnlyList<FourierCoefficientResponse> Coefficients,
+    IReadOnlyList<double> Likenesses,
+    int? GoodEnoughStep);
+
+/// <summary>Calculates Fourier coefficients and likeness scores for a drawing.</summary>
+public static class FourierAnalysis
+{
+    private const int SampleCount = 128;
+
+    public static FourierAnalysisResponse Analyze(IReadOnlyList<FourierPointResponse> points)
+    {
+        var resampled = ResampleByLength(points, SampleCount);
+        var periodic = new List<FourierPointResponse>(resampled.Count * 2);
+        periodic.AddRange(resampled);
+        for (var index = resampled.Count - 1; index >= 0; index--)
+        {
+            periodic.Add(resampled[index]);
+        }
+
+        var coefficients = CalculateFourier(periodic);
+        var likenesses = new List<double>(coefficients.Count);
+        int? goodEnoughStep = null;
+
+        for (var count = 1; count <= coefficients.Count; count++)
+        {
+            var likeness = CalculateLikeness(coefficients, count, resampled);
+            likenesses.Add(likeness);
+            if (likeness > 95 && goodEnoughStep is null)
+            {
+                goodEnoughStep = count;
+            }
+        }
+
+        return new FourierAnalysisResponse(resampled, coefficients, likenesses, goodEnoughStep);
+    }
+
+    private static IReadOnlyList<FourierPointResponse> ResampleByLength(
+        IReadOnlyList<FourierPointResponse> points,
+        int count)
+    {
+        if (points.Count < 2)
+        {
+            return points;
+        }
+
+        var lengths = new double[points.Count];
+        for (var index = 1; index < points.Count; index++)
+        {
+            lengths[index] = lengths[index - 1] +
+                Distance(points[index - 1], points[index]);
+        }
+
+        var totalLength = lengths[^1];
+        if (totalLength == 0)
+        {
+            return Enumerable.Repeat(points[0], count).ToList();
+        }
+
+        var result = new List<FourierPointResponse>(count);
+        var segment = 1;
+        for (var index = 0; index < count; index++)
+        {
+            var target = index * totalLength / count;
+            while (segment < lengths.Length - 1 && lengths[segment] < target)
+            {
+                segment++;
+            }
+
+            var start = points[segment - 1];
+            var end = points[segment];
+            var span = lengths[segment] - lengths[segment - 1];
+            var fraction = span == 0
+                ? 0
+                : (target - lengths[segment - 1]) / span;
+
+            result.Add(new FourierPointResponse(
+                start.X + (end.X - start.X) * fraction,
+                start.Y + (end.Y - start.Y) * fraction));
+        }
+
+        return result;
+    }
+
+    private static IReadOnlyList<FourierCoefficientResponse> CalculateFourier(
+        IReadOnlyList<FourierPointResponse> points)
+    {
+        var minX = points.Min(point => point.X);
+        var maxX = points.Max(point => point.X);
+        var minY = points.Min(point => point.Y);
+        var maxY = points.Max(point => point.Y);
+        var centerX = (minX + maxX) / 2;
+        var centerY = (minY + maxY) / 2;
+        var coefficients = new List<FourierCoefficientResponse>(points.Count);
+
+        for (var frequency = -(points.Count / 2); frequency < points.Count / 2; frequency++)
+        {
+            var real = 0d;
+            var imaginary = 0d;
+            for (var sample = 0; sample < points.Count; sample++)
+            {
+                var angle = 2 * Math.PI * frequency * sample / points.Count;
+                var x = points[sample].X - centerX;
+                var y = points[sample].Y - centerY;
+                real += x * Math.Cos(angle) + y * Math.Sin(angle);
+                imaginary += -x * Math.Sin(angle) + y * Math.Cos(angle);
+            }
+
+            real /= points.Count;
+            imaginary /= points.Count;
+            coefficients.Add(new FourierCoefficientResponse(
+                real,
+                imaginary,
+                frequency,
+                Math.Sqrt(real * real + imaginary * imaginary),
+                Math.Atan2(imaginary, real)));
+        }
+
+        return coefficients
+            .OrderByDescending(coefficient => coefficient.Amplitude)
+            .ToList();
+    }
+
+    private static double CalculateLikeness(
+        IReadOnlyList<FourierCoefficientResponse> coefficients,
+        int coefficientCount,
+        IReadOnlyList<FourierPointResponse> targetPoints)
+    {
+        var periodicTarget = new List<FourierPointResponse>(targetPoints.Count * 2);
+        periodicTarget.AddRange(targetPoints);
+        for (var index = targetPoints.Count - 1; index >= 0; index--)
+        {
+            periodicTarget.Add(targetPoints[index]);
+        }
+
+        var xs = periodicTarget.Select(point => point.X).ToList();
+        var ys = periodicTarget.Select(point => point.Y).ToList();
+        var centerX = (xs.Min() + xs.Max()) / 2;
+        var centerY = (ys.Min() + ys.Max()) / 2;
+        var width = xs.Max() - xs.Min();
+        var height = ys.Max() - ys.Min();
+        var characteristicLength = Math.Max(Math.Sqrt(width * width + height * height), 1);
+        var reconstructed = new List<FourierPointResponse>(240);
+
+        for (var index = 0; index < 240; index++)
+        {
+            var time = index / 240d;
+            var reconstructedX = 0d;
+            var reconstructedY = 0d;
+            for (var coefficientIndex = 0;
+                 coefficientIndex < coefficientCount;
+                 coefficientIndex++)
+            {
+                var coefficient = coefficients[coefficientIndex];
+                var angle = 2 * Math.PI * coefficient.Frequency * time +
+                    coefficient.Phase;
+                reconstructedX += coefficient.Amplitude * Math.Cos(angle);
+                reconstructedY += coefficient.Amplitude * Math.Sin(angle);
+            }
+            reconstructed.Add(new FourierPointResponse(reconstructedX, reconstructedY));
+        }
+
+        var targetNormalized = periodicTarget
+            .Select(point => new FourierPointResponse(
+                (point.X - centerX) / characteristicLength,
+                (point.Y - centerY) / characteristicLength))
+            .ToList();
+        var reconstructionNormalized = reconstructed
+            .Select(point => new FourierPointResponse(
+                point.X / characteristicLength,
+                point.Y / characteristicLength))
+            .ToList();
+
+        var targetCells = Rasterize(targetNormalized);
+        var reconstructionCells = Rasterize(reconstructionNormalized);
+        var overlap = targetCells.Count(cell => reconstructionCells.Contains(cell));
+        if (targetCells.Count == 0 || reconstructionCells.Count == 0)
+        {
+            return 0;
+        }
+
+        var diceSimilarity =
+            2d * overlap / (targetCells.Count + reconstructionCells.Count);
+        return Math.Min(100, Math.Max(0, diceSimilarity * 100));
+    }
+
+    private static HashSet<int> Rasterize(IReadOnlyList<FourierPointResponse> points)
+    {
+        const int gridSize = 96;
+        const int gridOffset = gridSize / 2;
+        const double gridScale = gridSize * 0.42;
+        var cells = new HashSet<int>();
+
+        for (var index = 1; index < points.Count; index++)
+        {
+            var startX = points[index - 1].X * gridScale + gridOffset;
+            var startY = points[index - 1].Y * gridScale + gridOffset;
+            var endX = points[index].X * gridScale + gridOffset;
+            var endY = points[index].Y * gridScale + gridOffset;
+            var steps = Math.Max(
+                1,
+                (int)Math.Ceiling(Math.Max(
+                    Math.Abs(endX - startX),
+                    Math.Abs(endY - startY))));
+
+            for (var step = 0; step <= steps; step++)
+            {
+                var fraction = step / (double)steps;
+                var x = (int)Math.Round(startX + (endX - startX) * fraction);
+                var y = (int)Math.Round(startY + (endY - startY) * fraction);
+
+                if (x < 0 || y < 0 || x >= gridSize || y >= gridSize)
+                {
+                    continue;
+                }
+
+                for (var row = -1; row <= 1; row++)
+                {
+                    for (var column = -1; column <= 1; column++)
+                    {
+                        var pixelX = x + column;
+                        var pixelY = y + row;
+                        if (pixelX >= 0 &&
+                            pixelY >= 0 &&
+                            pixelX < gridSize &&
+                            pixelY < gridSize)
+                        {
+                            cells.Add(pixelY * gridSize + pixelX);
+                        }
+                    }
+                }
+            }
+        }
+
+        return cells;
+    }
+
+    private static double Distance(
+        FourierPointResponse first,
+        FourierPointResponse second)
+    {
+        var deltaX = first.X - second.X;
+        var deltaY = first.Y - second.Y;
+        return Math.Sqrt(deltaX * deltaX + deltaY * deltaY);
     }
 }
 

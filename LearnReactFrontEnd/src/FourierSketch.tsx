@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { apiUrl } from './api'
 import './FourierSketch.css'
 
 type Point = {
@@ -14,189 +15,21 @@ type Complex = {
   phase: number
 }
 
-const SAMPLE_COUNT = 128
+type FourierAnalysisResponse = {
+  resampledPoints: Point[]
+  coefficients: Array<{
+    real: number
+    imaginary: number
+    frequency: number
+    amplitude: number
+    phase: number
+  }>
+  likenesses: number[]
+  goodEnoughStep: number | null
+}
 
 function distance(a: Point, b: Point) {
   return Math.hypot(a.x - b.x, a.y - b.y)
-}
-
-function resampleByLength(points: Point[], count: number): Point[] {
-  if (points.length < 2) return points
-
-  const lengths = [0]
-  for (let i = 1; i < points.length; i++) {
-    lengths.push(lengths[i - 1] + distance(points[i - 1], points[i]))
-  }
-
-  const totalLength = lengths[lengths.length - 1]
-  if (totalLength === 0) return Array(count).fill(points[0])
-
-  const result: Point[] = []
-  let segment = 1
-
-  for (let i = 0; i < count; i++) {
-    const target = (i / count) * totalLength
-    while (segment < lengths.length - 1 && lengths[segment] < target) segment++
-
-    const start = points[segment - 1]
-    const end = points[segment]
-    const span = lengths[segment] - lengths[segment - 1]
-    const fraction = span === 0 ? 0 : (target - lengths[segment - 1]) / span
-
-    result.push({
-      x: start.x + (end.x - start.x) * fraction,
-      y: start.y + (end.y - start.y) * fraction,
-    })
-  }
-
-  return result
-}
-
-function createOpenStrokeExtension(points: Point[]): Point[] {
-  return [...points, ...[...points].reverse()]
-}
-
-function calculateFourier(points: Point[]): Complex[] {
-  const xs = points.map(point => point.x)
-  const ys = points.map(point => point.y)
-  const centerX = (Math.min(...xs) + Math.max(...xs)) / 2
-  const centerY = (Math.min(...ys) + Math.max(...ys)) / 2
-
-  const coefficients: Complex[] = []
-
-  for (let frequency = -(points.length / 2); frequency < points.length / 2; frequency++) {
-    let re = 0
-    let im = 0
-
-    for (let n = 0; n < points.length; n++) {
-      const angle = (2 * Math.PI * frequency * n) / points.length
-      const x = points[n].x - centerX
-      const y = points[n].y - centerY
-      re += x * Math.cos(angle) + y * Math.sin(angle)
-      im += -x * Math.sin(angle) + y * Math.cos(angle)
-    }
-
-    re /= points.length
-    im /= points.length
-
-    coefficients.push({
-      re,
-      im,
-      frequency,
-      amplitude: Math.hypot(re, im),
-      phase: Math.atan2(im, re),
-    })
-  }
-
-  return coefficients.sort((a, b) => b.amplitude - a.amplitude)
-}
-
-function calculateLikeness(
-  coefficients: Complex[],
-  coefficientCount: number,
-  targetPoints: Point[],
-): number {
-  if (coefficients.length === 0) return 0
-  if (targetPoints.length < 2) return 0
-
-  const periodicTarget = createOpenStrokeExtension(targetPoints)
-  const xs = periodicTarget.map(point => point.x)
-  const ys = periodicTarget.map(point => point.y)
-  const centerX = (Math.min(...xs) + Math.max(...xs)) / 2
-  const centerY = (Math.min(...ys) + Math.max(...ys)) / 2
-  const width = Math.max(...xs) - Math.min(...xs)
-  const height = Math.max(...ys) - Math.min(...ys)
-  const characteristicLength = Math.max(Math.hypot(width, height), 1)
-
-  const kept = coefficients.slice(0, coefficientCount)
-  const reconstructedPoints: Point[] = []
-
-  for (let index = 0; index < 240; index++) {
-    const time = index / 240
-    let reconstructedX = 0
-    let reconstructedY = 0
-
-    for (const coefficient of kept) {
-      const angle =
-        2 * Math.PI * coefficient.frequency * time +
-        coefficient.phase
-      reconstructedX += coefficient.amplitude * Math.cos(angle)
-      reconstructedY += coefficient.amplitude * Math.sin(angle)
-    }
-
-    reconstructedPoints.push({
-      x: reconstructedX,
-      y: reconstructedY,
-    })
-  }
-
-  const targetNormalized = periodicTarget.map(point => ({
-    x: (point.x - centerX) / characteristicLength,
-    y: (point.y - centerY) / characteristicLength,
-  }))
-  const reconstructionNormalized = reconstructedPoints.map(point => ({
-    x: point.x / characteristicLength,
-    y: point.y / characteristicLength,
-  }))
-
-  const gridSize = 96
-  const gridOffset = gridSize / 2
-  const gridScale = gridSize * 0.42
-
-  function rasterize(points: Point[]): Set<number> {
-    const cells = new Set<number>()
-
-    for (let index = 1; index < points.length; index++) {
-      const startX = points[index - 1].x * gridScale + gridOffset
-      const startY = points[index - 1].y * gridScale + gridOffset
-      const endX = points[index].x * gridScale + gridOffset
-      const endY = points[index].y * gridScale + gridOffset
-      const steps = Math.max(
-        1,
-        Math.ceil(Math.max(Math.abs(endX - startX), Math.abs(endY - startY))),
-      )
-
-      for (let step = 0; step <= steps; step++) {
-        const fraction = step / steps
-        const x = Math.round(startX + (endX - startX) * fraction)
-        const y = Math.round(startY + (endY - startY) * fraction)
-
-        if (x < 0 || y < 0 || x >= gridSize || y >= gridSize) continue
-
-        for (let row = -1; row <= 1; row++) {
-          for (let column = -1; column <= 1; column++) {
-            const pixelX = x + column
-            const pixelY = y + row
-            if (
-              pixelX >= 0 &&
-              pixelY >= 0 &&
-              pixelX < gridSize &&
-              pixelY < gridSize
-            ) {
-              cells.add(pixelY * gridSize + pixelX)
-            }
-          }
-        }
-      }
-    }
-
-    return cells
-  }
-
-  const targetCells = rasterize(targetNormalized)
-  const reconstructionCells = rasterize(reconstructionNormalized)
-  let overlap = 0
-
-  for (const cell of targetCells) {
-    if (reconstructionCells.has(cell)) overlap++
-  }
-
-  if (targetCells.size === 0 || reconstructionCells.size === 0) return 0
-
-  const diceSimilarity =
-    (2 * overlap) / (targetCells.size + reconstructionCells.size)
-
-  return Math.min(100, Math.max(0, diceSimilarity * 100))
 }
 
 export default function FourierSketch() {
@@ -219,6 +52,7 @@ export default function FourierSketch() {
   const [goodEnoughStep, setGoodEnoughStep] = useState<number | null>(null)
   const [isAnimationPaused, setIsAnimationPaused] = useState(false)
   const [isSequenceStarted, setIsSequenceStarted] = useState(false)
+  const [analysisError, setAnalysisError] = useState('')
   const likeness = likenesses[coefficientCount - 1] ?? 0
 
   useEffect(() => {
@@ -427,40 +261,52 @@ export default function FourierSketch() {
     analyseDrawing()
   }
 
-  function analyseDrawing() {
+  async function analyseDrawing() {
     if (originalDrawingRef.current.length < 8) return
 
-    const resampled = resampleByLength(originalDrawingRef.current, SAMPLE_COUNT)
-    drawingRef.current = resampled
-    const calculatedCoefficients = calculateFourier(
-      createOpenStrokeExtension(resampled),
-    )
-    const calculatedLikenesses = Array.from(
-      { length: calculatedCoefficients.length },
-      (_, index) =>
-      calculateLikeness(
-        calculatedCoefficients,
-        index + 1,
-        resampled,
-      ),
-    )
-    const resolvedStep = calculatedLikenesses.findIndex(likeness => likeness > 95)
+    setAnalysisError('')
+    try {
+      const response = await fetch(apiUrl('/fourier-analysis'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          points: originalDrawingRef.current,
+        }),
+      })
+      if (!response.ok) throw new Error('Request failed')
 
-    setCoefficients(calculatedCoefficients)
-    setLikenesses(calculatedLikenesses)
-    setIsAnimationPaused(false)
-    setIsSequenceStarted(true)
-    setIsDetailSequencePlaying(true)
-    setGoodEnoughStep(resolvedStep === -1 ? null : resolvedStep + 1)
-    setMaximumStep(
-      resolvedStep === -1
-        ? calculatedCoefficients.length
-        : resolvedStep + 1,
-    )
-    setCoefficientCount(1)
-    setCoefficientCount(1)
-    setDrawingStarted(false)
-    setHasDrawing(true)
+      const result: FourierAnalysisResponse = await response.json()
+      drawingRef.current = result.resampledPoints
+      const calculatedCoefficients: Complex[] = result.coefficients.map(coefficient => ({
+        re: coefficient.real,
+        im: coefficient.imaginary,
+        frequency: coefficient.frequency,
+        amplitude: coefficient.amplitude,
+        phase: coefficient.phase,
+      }))
+
+      setCoefficients(calculatedCoefficients)
+      setLikenesses(result.likenesses)
+      setIsAnimationPaused(false)
+      setIsSequenceStarted(true)
+      setIsDetailSequencePlaying(true)
+      setGoodEnoughStep(result.goodEnoughStep)
+      setMaximumStep(
+        result.goodEnoughStep ?? calculatedCoefficients.length,
+      )
+      setCoefficientCount(1)
+      setDrawingStarted(false)
+      setHasDrawing(true)
+    } catch {
+      setCoefficients([])
+      setLikenesses([])
+      setMaximumStep(1)
+      setGoodEnoughStep(null)
+      setIsSequenceStarted(false)
+      setDrawingStarted(false)
+      setHasDrawing(false)
+      setAnalysisError('Could not analyze the drawing.')
+    }
   }
 
   function toggleSequence() {
@@ -490,6 +336,7 @@ export default function FourierSketch() {
   function clearDrawing() {
     drawingRef.current = []
     originalDrawingRef.current = []
+    setAnalysisError('')
     setCoefficients([])
     setLikenesses([])
     setMaximumStep(1)
@@ -507,7 +354,7 @@ export default function FourierSketch() {
       <header className="fourier-heading tab-heading">
         <div>
           <h1>Fourier sketch</h1>
-        </header>
+        </div>
         <div className="fourier-heading-actions">
           <button
             type="button"
@@ -531,7 +378,7 @@ export default function FourierSketch() {
             Clear
           </button>
         </div>
-      </div>
+      </header>
 
       <div className="fourier-layout">
         <div className="fourier-canvases">
@@ -560,7 +407,9 @@ export default function FourierSketch() {
           <section className="fourier-details-section" aria-label="Fourier details">
             <h2>Fourier details</h2>
             <div className="fourier-details-panel">
-              {coefficients.length > 0 ? (
+              {analysisError ? (
+                <div className="fourier-details-empty" role="alert">{analysisError}</div>
+              ) : coefficients.length > 0 ? (
                 <>
                 {goodEnoughStep !== null && (
                   <div className="good-enough-estimate">

@@ -1,0 +1,29 @@
+@baseUrl = http://localhost:5010
+
+### Analyze a Fourier drawing
+POST {{baseUrl}}/fourier-analysis
+Content-Type: application/json
+
+{
+  "points": [
+    { "x": 20, "y": 40 },
+    { "x": 30, "y": 35 },
+    { "x": 42, "y": 32 },
+    { "x": 55, "y": 36 },
+    { "x": 68, "y": 45 },
+    { "x": 78, "y": 58 },
+    { "x": 74, "y": 72 },
+    { "x": 60, "y": 80 }
+  ]
+}
+
+### Reject a drawing with too few points
+POST {{baseUrl}}/fourier-analysis
+Content-Type: application/json
+
+{
+  "points": [
+    { "x": 20, "y": 40 },
+    { "x": 30, "y": 35 }
+  ]
+}

@@ -53,6 +53,42 @@ public class TextArtGeneratorTests
     }
 }
 
+public class FourierAnalysisTests
+{
+    [Test]
+    public void Analyze_returns_resampled_points_and_coefficients()
+    {
+        var points = Enumerable.Range(0, 16)
+            .Select(index => new FourierPointResponse(index, index % 2))
+            .ToList();
+
+        var result = FourierAnalysis.Analyze(points);
+
+        Assert.That(result.ResampledPoints, Has.Count.EqualTo(128));
+        Assert.That(result.Coefficients, Has.Count.EqualTo(256));
+        Assert.That(result.Likenesses, Has.Count.EqualTo(256));
+        Assert.That(result.Coefficients.Sum(coefficient => coefficient.Amplitude),
+            Is.GreaterThan(0));
+    }
+
+    [Test]
+    public void Analyze_is_repeatable()
+    {
+        var points = Enumerable.Range(0, 20)
+            .Select(index => new FourierPointResponse(
+                100 + 20 * Math.Cos(index * Math.PI / 10),
+                100 + 20 * Math.Sin(index * Math.PI / 10)))
+            .ToList();
+
+        var first = FourierAnalysis.Analyze(points);
+        var second = FourierAnalysis.Analyze(points);
+
+        Assert.That(first.ResampledPoints, Is.EqualTo(second.ResampledPoints));
+        Assert.That(first.Coefficients, Is.EqualTo(second.Coefficients));
+        Assert.That(first.Likenesses, Is.EqualTo(second.Likenesses));
+    }
+}
+
 public class PrimeFactorizationTests
 {
     [TestCase(72, "2^3 × 3^2")]

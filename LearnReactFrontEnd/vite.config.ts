@@ -11,7 +11,8 @@ export default defineConfig({
       '/text-art': 'http://localhost:5010',
       '/isprime': 'http://localhost:5010',
       '/prime-factors': 'http://localhost:5010',
-      '/prime-explorer': 'http://localhost:5010'
+      '/prime-explorer': 'http://localhost:5010',
+      '/fourier-analysis': 'http://localhost:5010'
     },
   },
 })
