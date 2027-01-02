@@ -64,51 +64,56 @@
   color: #047857;
 }
 
-.prime-sculpture-panel h2 {
-  margin: 0 0 0.75rem;
-  font-size: 1rem;
+.prime-art-panel {
+  display: grid;
+  gap: 0.75rem;
 }
 
-.prime-spiral-sculpture {
-  min-width: 0;
+.prime-art-toolbar h2 {
+  margin: 0;
+  font-size: clamp(1rem, 2vw, 1.25rem);
+  color: #243044;
+}
+
+.prime-art-canvas {
   overflow: hidden;
   border: 1px solid #d6dbe4;
   border-radius: 0.8rem;
-  background:
-    linear-gradient(rgba(128, 142, 166, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(128, 142, 166, 0.07) 1px, transparent 1px),
-    Canvas;
-  background-size: 24px 24px;
+  background: #101727;
 }
 
-.prime-spiral-sculpture svg {
-  width: 100%;
-  height: min(38rem, 58vh);
+.prime-art-canvas svg {
   display: block;
+  width: 100%;
+  height: min(42rem, 68vh);
 }
 
-.prime-sculpture-guide {
-  fill: none;
-  stroke: #7a8796;
-  stroke-width: 1.5;
-  stroke-dasharray: 5 7;
-  opacity: 0.7;
-}
-
-.prime-sculpture-column {
-  filter: drop-shadow(0 8px 5px rgb(15 23 42 / 20%));
-}
-
-.prime-sculpture-label {
-  fill: #dfe7ef;
+.sunburst-prime-label,
+.sunburst-center-kicker,
+.sunburst-center-value {
   font-family: system-ui, sans-serif;
-  font-size: 15px;
-  font-weight: 800;
+  text-anchor: middle;
 }
 
-.prime-sculpture-label.used {
-  fill: white;
+.sunburst-prime-label {
+  fill: #fff;
+  font-size: 15px;
+  font-weight: 850;
 }
+
+.sunburst-center-kicker {
+  fill: #b8c3d4;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+}
+
+.sunburst-center-value {
+  fill: #fff;
+  font-size: clamp(13px, 2.4vw, 18px);
+  font-weight: 850;
+}
+
 
 @media (max-width: 680px) {
   .prime-explorer-summary {
@@ -117,5 +122,9 @@
 
   .prime-explorer-equation {
     flex-wrap: wrap;
+  }
+
+  .prime-art-canvas svg {
+    height: 70vw;
   }
 }
