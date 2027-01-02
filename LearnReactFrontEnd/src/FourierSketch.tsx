@@ -214,11 +214,12 @@ export default function FourierSketch() {
   const [coefficients, setCoefficients] = useState<Complex[]>([])
   const [drawingStarted, setDrawingStarted] = useState(false)
   const [hasDrawing, setHasDrawing] = useState(false)
-  const likeness = calculateLikeness(
-    coefficients,
-    coefficientCount,
-    drawingRef.current,
-  )
+  const [likenesses, setLikenesses] = useState<number[]>([])
+  const [maximumStep, setMaximumStep] = useState(1)
+  const [goodEnoughStep, setGoodEnoughStep] = useState<number | null>(null)
+  const [isAnimationPaused, setIsAnimationPaused] = useState(false)
+  const [isSequenceStarted, setIsSequenceStarted] = useState(false)
+  const likeness = likenesses[coefficientCount - 1] ?? 0
 
   useEffect(() => {
     function resizeCanvases() {
@@ -352,11 +353,16 @@ export default function FourierSketch() {
         context.fill()
       }
 
-      phaseRef.current += isDetailSequencePlaying ? 1 / 180 : 1 / 240
-      if (phaseRef.current >= 1) {
-        phaseRef.current = 0
-        if (isDetailSequencePlaying) {
-          setCoefficientCount(current => current >= 30 ? 1 : current + 1)
+      if (isSequenceStarted && !isAnimationPaused) {
+        phaseRef.current += isDetailSequencePlaying ? 1 / 180 : 1 / 240
+        if (phaseRef.current >= 1) {
+          phaseRef.current = 0
+          if (isDetailSequencePlaying) {
+            setCoefficientCount(current => {
+              if (current >= maximumStep) return maximumStep
+              return current + 1
+            })
+          }
         }
       }
       approximationAnimationRef.current = requestAnimationFrame(draw)
@@ -368,7 +374,14 @@ export default function FourierSketch() {
         cancelAnimationFrame(approximationAnimationRef.current)
       }
     }
-  }, [coefficients, coefficientCount, isDetailSequencePlaying])
+  }, [
+    coefficients,
+    coefficientCount,
+    isDetailSequencePlaying,
+    isAnimationPaused,
+    isSequenceStarted,
+    maximumStep,
+  ])
 
   function canvasPoint(event: React.PointerEvent<HTMLCanvasElement>): Point {
     const canvas = canvasRef.current!
@@ -419,26 +432,74 @@ export default function FourierSketch() {
 
     const resampled = resampleByLength(originalDrawingRef.current, SAMPLE_COUNT)
     drawingRef.current = resampled
-    setCoefficients(calculateFourier(createOpenStrokeExtension(resampled)))
-    setCoefficientCount(1)
+    const calculatedCoefficients = calculateFourier(
+      createOpenStrokeExtension(resampled),
+    )
+    const calculatedLikenesses = Array.from(
+      { length: calculatedCoefficients.length },
+      (_, index) =>
+      calculateLikeness(
+        calculatedCoefficients,
+        index + 1,
+        resampled,
+      ),
+    )
+    const resolvedStep = calculatedLikenesses.findIndex(likeness => likeness > 95)
+
+    setCoefficients(calculatedCoefficients)
+    setLikenesses(calculatedLikenesses)
+    setIsAnimationPaused(false)
+    setIsSequenceStarted(true)
     setIsDetailSequencePlaying(true)
+    setGoodEnoughStep(resolvedStep === -1 ? null : resolvedStep + 1)
+    setMaximumStep(
+      resolvedStep === -1
+        ? calculatedCoefficients.length
+        : resolvedStep + 1,
+    )
+    setCoefficientCount(1)
+    setCoefficientCount(1)
     setDrawingStarted(false)
     setHasDrawing(true)
+  }
+
+  function toggleSequence() {
+    if (!hasDrawing) return
+
+    if (!isSequenceStarted) {
+      phaseRef.current = 0
+      setCoefficientCount(1)
+      setIsDetailSequencePlaying(true)
+      setIsAnimationPaused(false)
+      setIsSequenceStarted(true)
+      return
+    }
+
+    setIsAnimationPaused(current => !current)
+  }
+
+  function restartSequence() {
+    if (!hasDrawing) return
+    phaseRef.current = 0
+    setCoefficientCount(1)
+    setIsDetailSequencePlaying(true)
+    setIsAnimationPaused(false)
+    setIsSequenceStarted(true)
   }
 
   function clearDrawing() {
     drawingRef.current = []
     originalDrawingRef.current = []
     setCoefficients([])
+    setLikenesses([])
+    setMaximumStep(1)
+    setGoodEnoughStep(null)
+    setIsAnimationPaused(false)
+    setIsSequenceStarted(false)
+    setIsDetailSequencePlaying(false)
+    setCoefficientCount(1)
     setDrawingStarted(false)
     setHasDrawing(false)
-  }
-
-  function playDetailSequence() {
-    if (coefficients.length === 0) return
-    phaseRef.current = 0
-    setCoefficientCount(1)
-    setIsDetailSequencePlaying(true)
   }
 
   return (
@@ -451,10 +512,21 @@ export default function FourierSketch() {
         <div className="fourier-heading-actions">
           <button
             type="button"
-            onClick={playDetailSequence}
-            disabled={coefficients.length === 0 || isDetailSequencePlaying}
+            onClick={toggleSequence}
+            disabled={!hasDrawing}
           >
-            {isDetailSequencePlaying ? `Building ${coefficientCount} terms` : 'Play detail sequence'}
+            {!isSequenceStarted
+              ? 'Start'
+              : isAnimationPaused
+                ? 'Play'
+                : 'Pause'}
+          </button>
+          <button
+            type="button"
+            onClick={restartSequence}
+            disabled={!hasDrawing}
+          >
+            Restart
           </button>
           <button type="button" onClick={clearDrawing} disabled={!hasDrawing && !drawingStarted}>
             Clear
@@ -485,73 +557,60 @@ export default function FourierSketch() {
               aria-label="Animated Fourier approximation"
             />
           </section>
-        </div>
-
-        <aside className="fourier-controls">
-          {drawingStarted && (
-            <p className="fourier-tip">Release to analyse the stroke.</p>
-          )}
-          {!drawingStarted && !hasDrawing && (
-            <p className="fourier-tip">Draw an open stroke in the box.</p>
-          )}
 
           {coefficients.length > 0 && (
-            <section className="series-builder" aria-label="Progressive Fourier series">
-              <h2>Fourier series</h2>
-              <div className="series-detail">
-                <span>Terms included</span>
-                <strong>{coefficientCount} / 30</strong>
-                <div className="sequence-progress" aria-label={`Step ${coefficientCount} of 30`}>
-                  <span style={{ width: `${(coefficientCount / 30) * 100}%` }} />
+            <section className="fourier-details-section" aria-label="Fourier details">
+              <h2>Fourier details</h2>
+              <div className="fourier-details-panel">
+                <div className="series-detail">
+                  <span>Terms included</span>
+                  <strong>{coefficientCount} / {maximumStep}</strong>
+                  <div className="sequence-progress" aria-label={`Step ${coefficientCount} of ${maximumStep}`}>
+                    <span style={{ width: `${(coefficientCount / maximumStep) * 100}%` }} />
+                  </div>
+                </div>
+                {goodEnoughStep !== null && (
+                  <div className="good-enough-estimate">
+                    <span>Steps to 95% likeness</span>
+                    <strong>~{goodEnoughStep} terms</strong>
+                  </div>
+                )}
+                <div className="likeness-detail">
+                  <div>
+                    <span>Likeness</span>
+                    <strong>{likeness.toFixed(1)}%</strong>
+                  </div>
+                  <div
+                    className="likeness-progress"
+                    role="progressbar"
+                    aria-label="Fourier likeness"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={likeness}
+                  >
+                    <span style={{ width: `${likeness}%` }} />
+                  </div>
                 </div>
               </div>
-              <div className="likeness-detail">
-                <div>
-                  <span>Likeness</span>
-                  <strong>{likeness.toFixed(1)}%</strong>
-                </div>
-                <div
-                  className="likeness-progress"
-                  role="progressbar"
-                  aria-label="Fourier likeness"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={likeness}
-                >
-                  <span style={{ width: `${likeness}%` }} />
-                </div>
-              </div>
-              <div className="series-equation">
-                z(t) = c<sub>0</sub>
-                {coefficients.slice(0, coefficientCount).map(coefficient => (
-                  <span key={coefficient.frequency} className="series-term">
-                    {' + '}c<sub>{coefficient.frequency >= 0 ? '+' : ''}{coefficient.frequency}</sub>
-                    e<sup>i2π{coefficient.frequency >= 0 ? '+' : ''}{coefficient.frequency}t</sup>
-                  </span>
-                ))}
-              </div>
-
-              <ol className="series-list">
-                {coefficients.slice(0, coefficientCount).map(coefficient => (
-                  <li key={coefficient.frequency}>
-                    <span className="series-frequency">
-                      k = {coefficient.frequency >= 0 ? '+' : ''}{coefficient.frequency}
-                    </span>
-                    <code>
-                      {coefficient.re.toFixed(2)}
-                      {coefficient.im >= 0 ? ' +' : ' -'}
-                      {' '}{Math.abs(coefficient.im).toFixed(2)}i
-                    </code>
-                    <span className="series-polar">
-                      {coefficient.amplitude.toFixed(2)}∠{(coefficient.phase * 180 / Math.PI).toFixed(0)}°
-                    </span>
-                  </li>
-                ))}
-              </ol>
             </section>
           )}
-        </aside>
+        </div>
       </div>
+
+      {coefficients.length > 0 && (
+        <section className="series-equation-section" aria-label="Fourier terms">
+          <h2>Terms</h2>
+          <div className="series-equation">
+            z(t) = c<sub>0</sub>
+            {coefficients.slice(0, coefficientCount).map(coefficient => (
+              <span key={coefficient.frequency} className="series-term">
+                {' + '}c<sub>{coefficient.frequency >= 0 ? '+' : ''}{coefficient.frequency}</sub>
+                e<sup>i2π{coefficient.frequency >= 0 ? '+' : ''}{coefficient.frequency}t</sup>
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
     </section>
   )
 }
